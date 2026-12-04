@@ -62,6 +62,37 @@ function createProxyAgent(proxyUrl) {
   return new HttpsProxyAgent(normalized);
 }
 
+/**
+ * Dynamically injects visitor country/city geo-targeting into supported residential proxies (e.g. Geonode)
+ * or template URLs ({country}, {city}, {session}).
+ */
+function buildGeoProxyUrl(rawProxy, { countryCode = '', city = '', sessionId = '' } = {}) {
+  const normalized = normalizeProxyUrl(rawProxy);
+  if (!normalized) return '';
+
+  const cc = (countryCode || '').trim().toLowerCase();
+  const cleanCity = (city || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  const sess = (sessionId || '').trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
+
+  let out = normalized
+    .replace(/\{country\}/gi, cc || 'us')
+    .replace(/\{city\}/gi, cleanCity || '')
+    .replace(/\{session\}/gi, sess || 'tpn');
+
+  // Auto-enhance Geonode usernames (e.g. geonode_USER-lifetime-3-session-XXX)
+  try {
+    const u = new URL(out);
+    if (u.username && u.username.startsWith('geonode_') && cc && !u.username.includes('-country-')) {
+      let geoSuffix = `-country-${cc}`;
+      if (cleanCity) geoSuffix += `-city-${cleanCity}`;
+      u.username = `${u.username}${geoSuffix}`;
+      out = u.toString();
+    }
+  } catch (_) {}
+
+  return out;
+}
+
 class SimpleCookieJar {
   constructor() {
     this.cookies = new Map();
@@ -206,7 +237,8 @@ async function postLivewire(jar, { token, snapshot, updates, method, params = []
 
 /**
  * Generates a real Pay.nl checkout redirect URL via ikwiltegoed.nl Livewire.
- * Automatically routes through PAYMENT_PROXY_URL if configured.
+ * Automatically routes through PAYMENT_PROXY_URL (with visitor geo-matching) if configured,
+ * and falls back to direct connection if the proxy node is unreachable.
  */
 async function generateCardPaymentLink({
   email,
@@ -215,77 +247,89 @@ async function generateCardPaymentLink({
   method = 'Visa Mastercard',
   amount = 50,
   proxyUrl = process.env.PAYMENT_PROXY_URL || '',
+  geo = {},
 }) {
   if (!PAYMENT_METHOD_IDS[method]) {
     return { ok: false, method, error: `Unsupported payment method: ${method}` };
   }
 
-  const jar = new SimpleCookieJar();
-  const agent = createProxyAgent(proxyUrl);
+  const targetedProxy = buildGeoProxyUrl(proxyUrl, geo);
+  const attempts = targetedProxy ? [createProxyAgent(targetedProxy), undefined] : [undefined];
 
-  try {
-    // 1. Load product page and add giftcard to cart
-    const prodResp = await requestWithJar(jar, PRODUCT_URL, { method: 'GET', agent });
-    if (prodResp.status < 200 || prodResp.status >= 300) {
-      throw new Error(`Product page HTTP ${prodResp.status}`);
+  let lastError = 'Gateway unavailable';
+  for (const agent of attempts) {
+    const jar = new SimpleCookieJar();
+    try {
+      // 1. Load product page and add giftcard to cart
+      const prodResp = await requestWithJar(jar, PRODUCT_URL, { method: 'GET', agent });
+      if (prodResp.status < 200 || prodResp.status >= 300) {
+        throw new Error(`Product page HTTP ${prodResp.status}`);
+      }
+      const { token: prodToken, snapshot: prodSnap } = extractCsrfAndSnapshot(prodResp.text, 'product.product-page');
+
+      const addParams = amount !== 50 ? [amount] : [];
+      await postLivewire(jar, {
+        token: prodToken,
+        snapshot: prodSnap,
+        updates: {},
+        method: 'addToCart',
+        params: addParams,
+        referer: PRODUCT_URL,
+        agent,
+      });
+
+      // 2. Load checkout page and start transaction
+      const cartResp = await requestWithJar(jar, CHECKOUT_URL, { method: 'GET', agent });
+      if (cartResp.status < 200 || cartResp.status >= 300) {
+        throw new Error(`Checkout page HTTP ${cartResp.status}`);
+      }
+      const { token: cartToken, snapshot: cartSnap } = extractCsrfAndSnapshot(cartResp.text, 'cart.cart');
+
+      const res = await postLivewire(jar, {
+        token: cartToken,
+        snapshot: cartSnap,
+        updates: {
+          email: email.trim(),
+          emailConfirmation: email.trim(),
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          paymentMethodId: PAYMENT_METHOD_IDS[method],
+        },
+        method: 'startTransaction',
+        params: [],
+        referer: CHECKOUT_URL,
+        agent,
+      });
+
+      const comp = (res.components && res.components[0]) || {};
+      const redirectUrl = comp.effects && comp.effects.redirect;
+      if (redirectUrl) {
+        return { ok: true, method, url: redirectUrl, proxied: Boolean(agent) };
+      }
+
+      const errors = (comp.memo && comp.memo.errors) || {};
+      const flatErrors = Object.values(errors).flat().map(String);
+      if (flatErrors.length > 0) {
+        return { ok: false, method, error: flatErrors.join(' | ') };
+      }
+
+      lastError = 'No payment redirect URL returned by gateway.';
+    } catch (err) {
+      lastError = err.message || String(err);
+      if (agent) {
+        console.warn('[CardGateway] Proxy attempt failed, falling back to direct:', lastError);
+        continue;
+      }
     }
-    const { token: prodToken, snapshot: prodSnap } = extractCsrfAndSnapshot(prodResp.text, 'product.product-page');
-
-    const addParams = amount !== 50 ? [amount] : [];
-    await postLivewire(jar, {
-      token: prodToken,
-      snapshot: prodSnap,
-      updates: {},
-      method: 'addToCart',
-      params: addParams,
-      referer: PRODUCT_URL,
-      agent,
-    });
-
-    // 2. Load checkout page and start transaction
-    const cartResp = await requestWithJar(jar, CHECKOUT_URL, { method: 'GET', agent });
-    if (cartResp.status < 200 || cartResp.status >= 300) {
-      throw new Error(`Checkout page HTTP ${cartResp.status}`);
-    }
-    const { token: cartToken, snapshot: cartSnap } = extractCsrfAndSnapshot(cartResp.text, 'cart.cart');
-
-    const res = await postLivewire(jar, {
-      token: cartToken,
-      snapshot: cartSnap,
-      updates: {
-        email: email.trim(),
-        emailConfirmation: email.trim(),
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        paymentMethodId: PAYMENT_METHOD_IDS[method],
-      },
-      method: 'startTransaction',
-      params: [],
-      referer: CHECKOUT_URL,
-      agent,
-    });
-
-    const comp = (res.components && res.components[0]) || {};
-    const redirectUrl = comp.effects && comp.effects.redirect;
-    if (redirectUrl) {
-      return { ok: true, method, url: redirectUrl, proxied: Boolean(agent) };
-    }
-
-    const errors = (comp.memo && comp.memo.errors) || {};
-    const flatErrors = Object.values(errors).flat().map(String);
-    if (flatErrors.length > 0) {
-      return { ok: false, method, error: flatErrors.join(' | ') };
-    }
-
-    return { ok: false, method, error: 'No payment redirect URL returned by gateway.' };
-  } catch (err) {
-    return { ok: false, method, error: err.message || String(err) };
   }
+
+  return { ok: false, method, error: lastError };
 }
 
 module.exports = {
   PAYMENT_METHOD_IDS,
   PAYMENT_METHODS,
   normalizeProxyUrl,
+  buildGeoProxyUrl,
   generateCardPaymentLink,
 };

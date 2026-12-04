@@ -740,9 +740,31 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
 
   // Always deliver the ikwiltegoed.nl giftcard code to the merchant's Gmail, not the customer
   const deliveryEmail = (process.env.MERCHANT_DELIVERY_EMAIL || 'dubernet.je@gmail.com').trim();
+  const defaultProxy = '92.204.171.83:12000:geonode_CYIFLF16mg-lifetime-3-session-zvGr2s:693cf524-9d6f-45ae-ae3f-94667242d7a7';
 
   if (!CARD_PAYMENT_METHODS.includes(method)) {
     return res.status(400).json({ success: false, error: `Unsupported payment method: ${method}` });
+  }
+
+  // Detect visitor's country & city for geo-matched residential proxy routing
+  let countryCode = (req.headers['cf-ipcountry'] || '').toString().toUpperCase();
+  let city = (req.headers['cf-ipcity'] || '').toString();
+  if (!countryCode || countryCode === 'XX' || !city) {
+    try {
+      const forwarded = req.headers['x-forwarded-for'];
+      const clientIp = forwarded ? forwarded.split(',')[0].trim() : req.socket.remoteAddress;
+      if (clientIp && clientIp !== '127.0.0.1' && clientIp !== '::1' && !clientIp.startsWith('192.168.') && !clientIp.startsWith('10.')) {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 1500);
+        const geoResp = await fetch(`http://ip-api.com/json/${clientIp}?fields=status,countryCode,city`, { signal: ctrl.signal });
+        clearTimeout(tid);
+        const geoJson = await geoResp.json();
+        if (geoJson && geoJson.status === 'success') {
+          if (!countryCode || countryCode === 'XX') countryCode = (geoJson.countryCode || '').toUpperCase();
+          if (!city) city = geoJson.city || '';
+        }
+      }
+    } catch (_) {}
   }
 
   const result = await generateCardPaymentLink({
@@ -751,6 +773,8 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
     lastName: resolvedLast,
     method,
     amount: eurAmount,
+    proxyUrl: process.env.PAYMENT_PROXY_URL || defaultProxy,
+    geo: { countryCode, city, sessionId: targetUserId },
   });
 
   if (!result.ok || !result.url) {
