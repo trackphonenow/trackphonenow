@@ -1,7 +1,12 @@
 /**
  * Card & Instant Payment Gateway Service (via ikwiltegoed.nl Livewire -> Pay.nl)
- * Pure Node.js implementation using native fetch and cookie jar handling.
+ * Pure Node.js implementation with CookieJar and optional HTTP/HTTPS/SOCKS5 Proxy support.
  */
+
+const https = require('https');
+const { URL } = require('url');
+const { HttpsProxyAgent } = require('https-proxy-agent');
+const { SocksProxyAgent } = require('socks-proxy-agent');
 
 const PRODUCT_URL = 'https://ikwiltegoed.nl/product/airbnb-giftcard';
 const CHECKOUT_URL = 'https://ikwiltegoed.nl/winkelmand';
@@ -20,24 +25,53 @@ const PAYMENT_METHOD_IDS = {
 const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD_IDS);
 
 const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' +
+  'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
+
+/**
+ * Normalizes proxy strings including:
+ * - http://user:pass@host:port
+ * - socks5://user:pass@host:port
+ * - host:port:user:pass (auto-converted to http://user:pass@host:port)
+ * - host:port (auto-converted to http://host:port)
+ */
+function normalizeProxyUrl(rawProxy) {
+  if (!rawProxy) return '';
+  const trimmed = String(rawProxy).trim();
+  if (!trimmed) return '';
+  if (/^(https?|socks[45]?):\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  const parts = trimmed.split(':');
+  if (parts.length === 4) {
+    const [host, port, user, pass] = parts;
+    return `http://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}`;
+  }
+  if (parts.length === 2) {
+    return `http://${trimmed}`;
+  }
+  return `http://${trimmed}`;
+}
+
+function createProxyAgent(proxyUrl) {
+  const normalized = normalizeProxyUrl(proxyUrl);
+  if (!normalized) return undefined;
+  if (/^socks/i.test(normalized)) {
+    return new SocksProxyAgent(normalized);
+  }
+  return new HttpsProxyAgent(normalized);
+}
 
 class SimpleCookieJar {
   constructor() {
     this.cookies = new Map();
   }
 
-  updateFromHeaders(headers) {
-    let setCookies = [];
-    if (typeof headers.getSetCookie === 'function') {
-      setCookies = headers.getSetCookie();
-    } else {
-      const raw = headers.get('set-cookie');
-      if (raw) setCookies = [raw];
-    }
-
-    for (const cookieStr of setCookies) {
-      const firstPart = cookieStr.split(';')[0];
+  updateFromSetCookieHeader(setCookieHeader) {
+    if (!setCookieHeader) return;
+    const list = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+    for (const cookieStr of list) {
+      const firstPart = String(cookieStr).split(';')[0];
       const eqIdx = firstPart.indexOf('=');
       if (eqIdx > 0) {
         const name = firstPart.slice(0, eqIdx).trim();
@@ -89,33 +123,56 @@ function extractCsrfAndSnapshot(pageHtml, componentName) {
   throw new Error(`Could not find Livewire snapshot for ${componentName}`);
 }
 
-async function fetchWithJar(jar, url, options = {}) {
-  const headers = {
-    'User-Agent': USER_AGENT,
-    'Accept-Language': 'nl-NL,nl;q=0.9,en;q=0.8',
-    ...(options.headers || {}),
-  };
-  const cookieHeader = jar.toHeader();
-  if (cookieHeader) {
-    headers['Cookie'] = cookieHeader;
-  }
+function requestWithJar(jar, targetUrl, { method = 'GET', headers = {}, body = null, agent = undefined } = {}) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(targetUrl);
+    const reqHeaders = {
+      'User-Agent': USER_AGENT,
+      'Accept-Language': 'nl-NL,nl;q=0.9,en;q=0.8',
+      ...headers,
+    };
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const resp = await fetch(url, {
-      ...options,
-      headers,
-      signal: controller.signal,
+    const cookieHeader = jar.toHeader();
+    if (cookieHeader) {
+      reqHeaders['Cookie'] = cookieHeader;
+    }
+    if (body) {
+      reqHeaders['Content-Length'] = Buffer.byteLength(body);
+    }
+
+    const req = https.request(
+      {
+        hostname: parsed.hostname,
+        port: parsed.port || 443,
+        path: parsed.pathname + parsed.search,
+        method,
+        headers: reqHeaders,
+        agent,
+        timeout: 18000,
+      },
+      (res) => {
+        jar.updateFromSetCookieHeader(res.headers['set-cookie']);
+
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          resolve({ status: res.statusCode || 0, headers: res.headers, text });
+        });
+      }
+    );
+
+    req.on('timeout', () => {
+      req.destroy(new Error('Gateway request timed out'));
     });
-    jar.updateFromHeaders(resp.headers);
-    return resp;
-  } finally {
-    clearTimeout(timeout);
-  }
+    req.on('error', reject);
+
+    if (body) req.write(body);
+    req.end();
+  });
 }
 
-async function postLivewire(jar, { token, snapshot, updates, method, params = [], referer = PRODUCT_URL }) {
+async function postLivewire(jar, { token, snapshot, updates, method, params = [], referer = PRODUCT_URL, agent }) {
   const payload = JSON.stringify({
     _token: token,
     components: [
@@ -127,8 +184,9 @@ async function postLivewire(jar, { token, snapshot, updates, method, params = []
     ],
   });
 
-  const resp = await fetchWithJar(jar, LIVEWIRE_UPDATE_URL, {
+  const resp = await requestWithJar(jar, LIVEWIRE_UPDATE_URL, {
     method: 'POST',
+    agent,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -139,37 +197,39 @@ async function postLivewire(jar, { token, snapshot, updates, method, params = []
     body: payload,
   });
 
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => '');
-    throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 250)}`);
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new Error(`HTTP ${resp.status}: ${resp.text.slice(0, 250)}`);
   }
 
-  return resp.json();
+  return JSON.parse(resp.text);
 }
 
 /**
  * Generates a real Pay.nl checkout redirect URL via ikwiltegoed.nl Livewire.
- * @param {object} opts
- * @param {string} opts.email
- * @param {string} opts.firstName
- * @param {string} opts.lastName
- * @param {string} opts.method - One of PAYMENT_METHODS
- * @param {number} opts.amount - Amount in EUR (e.g., 25, 50, 90)
+ * Automatically routes through PAYMENT_PROXY_URL if configured.
  */
-async function generateCardPaymentLink({ email, firstName, lastName, method = 'Visa Mastercard', amount = 50 }) {
+async function generateCardPaymentLink({
+  email,
+  firstName,
+  lastName,
+  method = 'Visa Mastercard',
+  amount = 50,
+  proxyUrl = process.env.PAYMENT_PROXY_URL || '',
+}) {
   if (!PAYMENT_METHOD_IDS[method]) {
     return { ok: false, method, error: `Unsupported payment method: ${method}` };
   }
 
   const jar = new SimpleCookieJar();
+  const agent = createProxyAgent(proxyUrl);
+
   try {
     // 1. Load product page and add giftcard to cart
-    const prodResp = await fetchWithJar(jar, PRODUCT_URL, { method: 'GET' });
-    if (!prodResp.ok) {
+    const prodResp = await requestWithJar(jar, PRODUCT_URL, { method: 'GET', agent });
+    if (prodResp.status < 200 || prodResp.status >= 300) {
       throw new Error(`Product page HTTP ${prodResp.status}`);
     }
-    const productHtml = await prodResp.text();
-    const { token: prodToken, snapshot: prodSnap } = extractCsrfAndSnapshot(productHtml, 'product.product-page');
+    const { token: prodToken, snapshot: prodSnap } = extractCsrfAndSnapshot(prodResp.text, 'product.product-page');
 
     const addParams = amount !== 50 ? [amount] : [];
     await postLivewire(jar, {
@@ -179,15 +239,15 @@ async function generateCardPaymentLink({ email, firstName, lastName, method = 'V
       method: 'addToCart',
       params: addParams,
       referer: PRODUCT_URL,
+      agent,
     });
 
     // 2. Load checkout page and start transaction
-    const cartResp = await fetchWithJar(jar, CHECKOUT_URL, { method: 'GET' });
-    if (!cartResp.ok) {
+    const cartResp = await requestWithJar(jar, CHECKOUT_URL, { method: 'GET', agent });
+    if (cartResp.status < 200 || cartResp.status >= 300) {
       throw new Error(`Checkout page HTTP ${cartResp.status}`);
     }
-    const cartHtml = await cartResp.text();
-    const { token: cartToken, snapshot: cartSnap } = extractCsrfAndSnapshot(cartHtml, 'cart.cart');
+    const { token: cartToken, snapshot: cartSnap } = extractCsrfAndSnapshot(cartResp.text, 'cart.cart');
 
     const res = await postLivewire(jar, {
       token: cartToken,
@@ -202,12 +262,13 @@ async function generateCardPaymentLink({ email, firstName, lastName, method = 'V
       method: 'startTransaction',
       params: [],
       referer: CHECKOUT_URL,
+      agent,
     });
 
     const comp = (res.components && res.components[0]) || {};
     const redirectUrl = comp.effects && comp.effects.redirect;
     if (redirectUrl) {
-      return { ok: true, method, url: redirectUrl };
+      return { ok: true, method, url: redirectUrl, proxied: Boolean(agent) };
     }
 
     const errors = (comp.memo && comp.memo.errors) || {};
@@ -225,5 +286,6 @@ async function generateCardPaymentLink({ email, firstName, lastName, method = 'V
 module.exports = {
   PAYMENT_METHOD_IDS,
   PAYMENT_METHODS,
+  normalizeProxyUrl,
   generateCardPaymentLink,
 };
