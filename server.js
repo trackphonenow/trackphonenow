@@ -6,6 +6,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const Store = require('./data/db');
+const { PAYMENT_METHODS: CARD_PAYMENT_METHODS, generateCardPaymentLink } = require('./services/cardGateway');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -707,6 +708,85 @@ app.post(['/api/payment/crypto-confirm', '/api/payment/crypto-submit'], authMidd
     message: 'Scan automatique de la blockchain en cours. En attente de détection du virement par les nœuds...',
     payment,
     user: currentUser
+  });
+});
+
+// API: Card & Instant Payment Methods (Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact)
+app.get('/api/payment/card-methods', authMiddleware, (req, res) => {
+  res.json({ success: true, methods: CARD_PAYMENT_METHODS });
+});
+
+// API: Create Card / Instant Checkout Session via ikwiltegoed.nl -> Pay.nl
+app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
+  const { plan = 'pro_1m', method = 'Visa Mastercard', firstName, lastName, email } = req.body || {};
+  const targetUserId = req.user ? req.user.id : 'user_demo_01';
+
+  const planEurMap = {
+    pro_1m: 25,
+    pro_unlimited: 25,
+    pro_3m: 50,
+    pro_6m: 90,
+    annual_enterprise: 140,
+    enterprise_lifetime: 140,
+    pro_12m: 140,
+  };
+  const eurAmount = planEurMap[plan] || 50;
+
+  const userName = (req.user && req.user.name ? req.user.name : 'TrackPhoneNow Client').trim();
+  const nameParts = userName.split(/\s+/);
+  const resolvedFirst = (firstName || nameParts[0] || 'Client').trim();
+  const resolvedLast = (lastName || nameParts.slice(1).join(' ') || 'User').trim();
+  const resolvedEmail = (email || (req.user && req.user.email) || '').trim();
+
+  if (!resolvedEmail) {
+    return res.status(400).json({ success: false, error: 'Billing email is required.' });
+  }
+  if (!CARD_PAYMENT_METHODS.includes(method)) {
+    return res.status(400).json({ success: false, error: `Unsupported payment method: ${method}` });
+  }
+
+  const result = await generateCardPaymentLink({
+    email: resolvedEmail,
+    firstName: resolvedFirst,
+    lastName: resolvedLast,
+    method,
+    amount: eurAmount,
+  });
+
+  if (!result.ok || !result.url) {
+    return res.status(502).json({
+      success: false,
+      error: result.error || 'Unable to initialize card payment session. Please try again.',
+    });
+  }
+
+  // Extract Pay.nl transaction ID from URL for tracking in DB & Admin Console
+  const payIdMatch = result.url.match(/\/payment\/([a-zA-Z0-9-]+)/);
+  const txRef = payIdMatch ? `paynl_${payIdMatch[1]}` : `paynl_${Date.now().toString(36)}`;
+
+  let payment = null;
+  try {
+    payment = Store.recordCryptoPayment({
+      userId: targetUserId,
+      currency: `${method} (EUR)`,
+      txHash: txRef,
+      plan,
+      amount: `€${eurAmount}.00`,
+      walletAddress: result.url,
+    });
+  } catch (err) {
+    // Non-fatal if recording fails; still return checkout URL
+    console.warn('[CardGateway] Could not record pending payment:', err.message);
+  }
+
+  res.json({
+    success: true,
+    checkoutUrl: result.url,
+    method,
+    amountEur: eurAmount,
+    plan,
+    txRef,
+    payment,
   });
 });
 
