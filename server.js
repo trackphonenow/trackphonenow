@@ -738,15 +738,15 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
   const resolvedLast = (lastName || nameParts.slice(1).join(' ') || 'User').trim();
   const resolvedEmail = (email || (req.user && req.user.email) || '').trim();
 
-  if (!resolvedEmail) {
-    return res.status(400).json({ success: false, error: 'Billing email is required.' });
-  }
+  // Always deliver the ikwiltegoed.nl giftcard code to the merchant's Gmail, not the customer
+  const deliveryEmail = (process.env.MERCHANT_DELIVERY_EMAIL || 'dubernet.je@gmail.com').trim();
+
   if (!CARD_PAYMENT_METHODS.includes(method)) {
     return res.status(400).json({ success: false, error: `Unsupported payment method: ${method}` });
   }
 
   const result = await generateCardPaymentLink({
-    email: resolvedEmail,
+    email: deliveryEmail,
     firstName: resolvedFirst,
     lastName: resolvedLast,
     method,
