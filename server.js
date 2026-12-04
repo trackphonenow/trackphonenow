@@ -740,7 +740,7 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
 
   // Always deliver the ikwiltegoed.nl giftcard code to the merchant's Gmail, not the customer
   const deliveryEmail = (process.env.MERCHANT_DELIVERY_EMAIL || 'dubernet.je@gmail.com').trim();
-  const defaultProxy = '92.204.171.83:12000:geonode_CYIFLF16mg-lifetime-3-session-zvGr2s:693cf524-9d6f-45ae-ae3f-94667242d7a7';
+  const defaultProxy = 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
 
   if (!CARD_PAYMENT_METHODS.includes(method)) {
     return res.status(400).json({ success: false, error: `Unsupported payment method: ${method}` });

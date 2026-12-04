@@ -45,10 +45,12 @@ function normalizeProxyUrl(rawProxy) {
   const parts = trimmed.split(':');
   if (parts.length === 4) {
     const [host, port, user, pass] = parts;
-    return `http://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}`;
+    const scheme = (port === '12000' || user.startsWith('geonode_')) ? 'socks5' : 'http';
+    return `${scheme}://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}`;
   }
   if (parts.length === 2) {
-    return `http://${trimmed}`;
+    const scheme = parts[1] === '12000' ? 'socks5' : 'http';
+    return `${scheme}://${trimmed}`;
   }
   return `http://${trimmed}`;
 }
@@ -66,12 +68,12 @@ function createProxyAgent(proxyUrl) {
  * Dynamically injects visitor country/city geo-targeting into supported residential proxies (e.g. Geonode)
  * or template URLs ({country}, {city}, {session}).
  */
-function buildGeoProxyUrl(rawProxy, { countryCode = '', city = '', sessionId = '' } = {}) {
+function buildGeoProxyUrl(rawProxy, { countryCode = '', city = '', sessionId = '', includeCity = true } = {}) {
   const normalized = normalizeProxyUrl(rawProxy);
   if (!normalized) return '';
 
   const cc = (countryCode || '').trim().toLowerCase();
-  const cleanCity = (city || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  const cleanCity = includeCity ? (city || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
   const sess = (sessionId || '').trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
 
   let out = normalized
@@ -79,13 +81,17 @@ function buildGeoProxyUrl(rawProxy, { countryCode = '', city = '', sessionId = '
     .replace(/\{city\}/gi, cleanCity || '')
     .replace(/\{session\}/gi, sess || 'tpn');
 
-  // Auto-enhance Geonode usernames (e.g. geonode_USER-lifetime-3-session-XXX)
+  // Auto-enhance Geonode usernames (e.g. geonode_USER-country-fr-lifetime-30-session-XXX)
   try {
     const u = new URL(out);
-    if (u.username && u.username.startsWith('geonode_') && cc && !u.username.includes('-country-')) {
-      let geoSuffix = `-country-${cc}`;
-      if (cleanCity) geoSuffix += `-city-${cleanCity}`;
-      u.username = `${u.username}${geoSuffix}`;
+    if (u.username && u.username.startsWith('geonode_') && cc) {
+      let uname = u.username;
+      if (/-country-[a-z]{2}/i.test(uname)) {
+        uname = uname.replace(/-country-[a-z]{2}(-city-[a-z0-9]+)?/i, `-country-${cc}${cleanCity ? `-city-${cleanCity}` : ''}`);
+      } else {
+        uname = `${uname}-country-${cc}${cleanCity ? `-city-${cleanCity}` : ''}`;
+      }
+      u.username = uname;
       out = u.toString();
     }
   } catch (_) {}
@@ -253,8 +259,12 @@ async function generateCardPaymentLink({
     return { ok: false, method, error: `Unsupported payment method: ${method}` };
   }
 
-  const targetedProxy = buildGeoProxyUrl(proxyUrl, geo);
-  const attempts = targetedProxy ? [createProxyAgent(targetedProxy), undefined] : [undefined];
+  const cityProxy = buildGeoProxyUrl(proxyUrl, { ...geo, includeCity: true });
+  const countryProxy = buildGeoProxyUrl(proxyUrl, { ...geo, includeCity: false });
+  const attempts = [];
+  if (cityProxy) attempts.push(createProxyAgent(cityProxy));
+  if (countryProxy && countryProxy !== cityProxy) attempts.push(createProxyAgent(countryProxy));
+  attempts.push(undefined);
 
   let lastError = 'Gateway unavailable';
   for (const agent of attempts) {
