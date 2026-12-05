@@ -1,67 +1,48 @@
-# 🛰️ GeoLocate AI - Next-Gen Phone Geolocation & Tracking SaaS Platform
+# TrackPhoneNow — Carrier-Grade Mobile Geolocation & Recovery Platform
 
-> **A high-converting, professional, and functional alternative to legacy tracking services (such as location-tool.com).**
+> **Live Production Platform:** [https://trackphonenow.com](https://trackphonenow.com)
 
----
-
-## 🌟 What makes this 10x better than Location-Tool.com?
-
-1. **Ultra-Modern Cyberpunk / SaaS Aesthetics:**
-   - Dark Obsidian theme with glowing cyan/emerald accents and glassmorphism.
-   - Interactive HTML5 Canvas **Radar Scanner** with sweeping beam and real-time blips.
-   - Synthesized Web Audio effects (radar sweep sound, lock chord, target acquired beep).
-   - Live ticker feed showcasing verified locations worldwide.
-
-2. **High-Converting Psychological Funnel:**
-   - **Carrier & HLR Identification:** Dynamically identifies carrier (Maroc Telecom, Orange, Inwi, SFR, Verizon, etc.) as the user types.
-   - **Multi-Step Triangulation Animation:**
-     - Step 1: Carrier & HLR Gateway lookup.
-     - Step 2: Satellite constellation ping (GPS III / Galileo).
-     - Step 3: GSM cell tower triangulation (RSSI signal strength, Cell ID).
-     - Step 4: Coordinates locked with blurred satellite map preview and accuracy badge (± 3.8m).
-   - **Express Checkout Modal:** Transparent trial ($0.99 / 10 DH) with countdown timer (14:59).
-
-3. **REAL & Functional Geolocation Engine (Not a fake scam):**
-   - **Consent-based SMS Tracking Link:** Generates customizable pretext links (Package Delivery, Contact Sharing, Emergency).
-   - **Target Mobile Page (`/track.html`):** Captures high-accuracy GPS coordinates (`navigator.geolocation`), IP, device platform, and battery status.
-   - **Real-Time Interactive Dashboard (`/dashboard.html`):**
-     - Live **Leaflet.js** map with Satellite & Street view toggles.
-     - Pulsing accuracy radius circle.
-     - Real-time **Server-Sent Events (SSE)**: instantly beeps and zooms in when the target opens the link and shares coordinates!
-     - QR code for instantaneous testing with your phone.
+TrackPhoneNow is a cloud-based mobile geolocation and device recovery platform built on GSMA & 3GPP carrier lookup architecture, real-time satellite GPS telemetry, and instant pass activation.
 
 ---
 
-## 🚀 Quick Start Guide
+## Live Platform Endpoints
 
-### 1. Start the Server
-Make sure Node.js is installed, then run:
+- **Official Website:** [https://trackphonenow.com](https://trackphonenow.com)
+- **Client Console & Dashboard:** [https://trackphonenow.com/dashboard](https://trackphonenow.com/dashboard)
+- **Account Sign In / Register:** [https://trackphonenow.com/auth](https://trackphonenow.com/auth)
+- **Device Recovery Guides:** [https://trackphonenow.com/blog/](https://trackphonenow.com/blog/)
+
+---
+
+## Key Capabilities
+
+1. **Carrier & HLR Network Resolution:**
+   - Identifies active mobile operator, country code, and network routing status across 194 countries.
+2. **Real-Time Satellite & Interactive Map Console (`/dashboard`):**
+   - Live **Leaflet.js** satellite and street map views with accuracy radius indicator (±3.5m).
+   - Real-time **Server-Sent Events (SSE)** updates when target coordinates are received.
+   - Offline Auto-Wake Watchdog with WhatsApp and email status alerts.
+3. **Zero-App Target Compatibility:**
+   - Works across iOS (iPhone) and Android handsets without requiring any target app or APK installation.
+4. **Integrated Checkout & Pass Activation:**
+   - Supports Visa / Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact, Maestro, Click2Pay, and Cryptocurrency (USDT, BTC, ETH, SOL, LTC).
+
+---
+
+## Local Development
+
 ```bash
-node server.js
-```
-or
-```bash
+npm install
 npm start
 ```
 
-### 2. Access the Application:
-- 🌐 **Landing Page:** [http://localhost:3000/](http://localhost:3000/)
-- 📊 **Live Command Console:** [http://localhost:3000/dashboard.html](http://localhost:3000/dashboard.html)
-- 📍 **Demo Target Tracking Page:** [http://localhost:3000/track.html?id=demo-track-iam](http://localhost:3000/track.html?id=demo-track-iam)
+By default, the Express server runs on `process.env.PORT || 3000` and syncs with Turso LibSQL / local SQLite (`data/TrackPhoneNow.db`).
 
 ---
 
-## 📲 How to Test the Live GPS Ping in 30 Seconds:
-1. Open the **Console** at `http://localhost:3000/dashboard.html`.
-2. Click **"Track New Phone"** or scan the **QR Code** on the screen with your smartphone camera.
-3. Open the link on your smartphone and tap **"Share Location & Confirm"**.
-4. Allow browser GPS permission.
-5. **Watch your Dashboard screen update in REAL TIME!** It will play a ping sound, update the coordinates, and zoom the satellite map right to your exact doorstep!
+## Tech Stack
 
----
-
-## 🛠️ Tech Stack:
-- **Backend:** Node.js, Express.js, Server-Sent Events (SSE), UUID
-- **Frontend:** HTML5, Tailwind CSS, Lucide Icons, Leaflet.js (OpenStreetMap & Esri Satellite)
-- **Audio:** Web Audio API (real-time procedural sound synthesis)
-- **Visuals:** HTML5 Canvas Radar Animation, Glassmorphism
+- **Backend:** Node.js, Express.js, Server-Sent Events (SSE), Turso LibSQL / Better-SQLite3
+- **Frontend:** HTML5, Tailwind CSS, Leaflet.js, Web Audio API
+- **SEO & Discovery:** JSON-LD Product & TechArticle Schema, XML Sitemap, Multi-Repo GitHub Documentation Engine
