@@ -1222,9 +1222,16 @@
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-emerald-600"></i> 1-Click Cancel Anytime</li>
                 </ul>
               </div>
-              <button onclick="openUpgradeModal('pro_1m')" class="mt-6 w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <span>Activate 1 Month ($24.99)</span>
-              </button>
+              <div class="mt-6 space-y-2">
+                <button onclick="openUpgradeModal('pro_1m', 'card')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="ph-bold ph-credit-card text-emerald-400"></i>
+                  <span>Pay with Card / Apple Pay ($24.99)</span>
+                </button>
+                <button onclick="openUpgradeModal('pro_1m', 'crypto')" class="w-full py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="ph-bold ph-currency-btc text-blue-600"></i>
+                  <span>Pay with Crypto (USDT / BTC)</span>
+                </button>
+              </div>
             </div>
 
             <!-- Plan 2: 3 Mois (Quarterly Pass - $49.99 with 33% REMISE) [HIGHLIGHTED] -->
@@ -1250,10 +1257,16 @@
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-blue-600"></i> Dedicated 24/7 Priority Support</li>
                 </ul>
               </div>
-              <button onclick="openUpgradeModal('pro_3m')" class="mt-6 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md shadow-blue-600/25 flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <i class="ph-bold ph-crown text-amber-300"></i>
-                <span>Activate 3 Months ($49.99)</span>
-              </button>
+              <div class="mt-6 space-y-2">
+                <button onclick="openUpgradeModal('pro_3m', 'card')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md shadow-blue-600/25 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="ph-bold ph-credit-card text-amber-300"></i>
+                  <span>Pay with Card / Apple Pay ($49.99)</span>
+                </button>
+                <button onclick="openUpgradeModal('pro_3m', 'crypto')" class="w-full py-2 px-3 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="ph-bold ph-currency-btc text-blue-600"></i>
+                  <span>Pay with Crypto (USDT / BTC)</span>
+                </button>
+              </div>
             </div>
 
             <!-- Plan 3: 6 Mois (Semi-Annual Pass - $89.99 with 40% REMISE) -->
@@ -1278,49 +1291,80 @@
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> <b>Dedicated SS7 / HLR Queue</b> Top Priority</li>
                 </ul>
               </div>
-              <button onclick="openUpgradeModal('pro_6m')" class="mt-6 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <i class="ph-bold ph-shield-check text-slate-950"></i>
-                <span>Activate 6 Months ($89.99)</span>
-              </button>
+              <div class="mt-6 space-y-2">
+                <button onclick="openUpgradeModal('pro_6m', 'card')" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i class="ph-bold ph-credit-card text-slate-950"></i>
+                  <span>Pay with Card / Apple Pay ($89.99)</span>
+                </button>
+                <button onclick="openUpgradeModal('pro_6m', 'crypto')" class="w-full py-2 px-3 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="ph-bold ph-currency-btc text-amber-400"></i>
+                  <span>Pay with Crypto (USDT / BTC)</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Instant Card & Crypto Pass Top-Up -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <!-- SECTION 1: DEDICATED CARD & INSTANT PAYMENTS -->
+        <div class="bg-white rounded-2xl border border-emerald-200 p-6 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <i class="ph-bold ph-credit-card text-emerald-600 text-lg"></i>
-                <span>Instant Card, Apple Pay &amp; Pass Top-Up</span>
+              <div class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 mb-1.5">
+                <i class="ph-bold ph-lightning text-xs"></i>
+                <span>INSTANT FIAT CHECKOUT</span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="ph-bold ph-credit-card text-emerald-600 text-xl"></i>
+                <span>Card, Apple Pay, Google Pay &amp; Bank Top-Up</span>
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">
-                Top up or renew your pass instantly with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, or Bancontact.
+                Pay securely with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact, Maestro, or Click2Pay.
               </p>
             </div>
             <button
               type="button"
-              onclick="openUpgradeModal('pro_1m')"
-              class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
+              onclick="openUpgradeModal('pro_1m', 'card')"
+              class="py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
             >
-              <i class="ph-bold ph-lightning text-sm"></i>
-              <span>Top Up with Card / Apple Pay</span>
+              <i class="ph-bold ph-credit-card text-base"></i>
+              <span>Pay by Card / Apple Pay</span>
             </button>
           </div>
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-[11px] font-bold text-slate-600">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Visa / Mastercard</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Apple Pay</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Google Pay</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">iDEAL</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Bancontact</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Maestro</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Click2Pay</span>
+          </div>
+        </div>
 
-          <div class="flex items-center justify-between">
+        <!-- SECTION 2: DEDICATED CRYPTOCURRENCY TOP-UP (SEPARATE FROM CARD) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
-              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <i class="ph-bold ph-currency-circle-dollar text-blue-600 text-lg"></i>
-                <span>Direct Crypto Deposit Wallets &amp; Explorers</span>
+              <div class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 mb-1.5">
+                <i class="ph-bold ph-currency-btc text-xs"></i>
+                <span>CRYPTOCURRENCY SETTLEMENT</span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="ph-bold ph-currency-circle-dollar text-blue-600 text-xl"></i>
+                <span>Crypto Deposit Wallets &amp; Explorers</span>
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">
-                Or send renewals and pass top-ups directly via any supported blockchain network:
+                Prefer paying with crypto? Send renewals or pass top-ups via any supported blockchain network:
               </p>
             </div>
-            <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
-              Live Explorers
-            </span>
+            <button
+              type="button"
+              onclick="openUpgradeModal('pro_1m', 'crypto')"
+              class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
+            >
+              <i class="ph-bold ph-qr-code text-base"></i>
+              <span>Open Crypto Checkout</span>
+            </button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs">
@@ -1399,7 +1443,7 @@
             <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2">
               <div class="flex items-center justify-between">
                 <span class="font-extrabold text-slate-900">Solana (SOL)</span>
-                <span class="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full font-bold">Fast</span>
+                <span class="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">Fast</span>
               </div>
               <div class="font-mono text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-slate-200 flex items-center justify-between">
                 <span class="truncate mr-2">t9QLb3arVUMcQ8JALe3Ptz318GfZkzmRAXvoM8yANFe</span>
@@ -2967,7 +3011,7 @@
       const watchdogPhone = (document.getElementById('standbyWatchdogPhone')?.value || '').trim();
 
       if (!rawNumber || rawNumber.length < 5) {
-        showToast('Veuillez saisir un numéro de téléphone valide.', true);
+        showToast('Please enter a valid mobile phone number.', true);
         if (phoneInput) phoneInput.focus();
         return;
       }
@@ -3513,28 +3557,28 @@
         name: 'Pro Monthly Pass (30 Days)',
         usdPrice: 24.99,
         usdLabel: '$24.99',
-        duration: '30 Days (1 Mois)'
+        duration: '30 Days (1 Month)'
       },
       'pro_unlimited': {
         id: 'pro_1m',
         name: 'Pro Monthly Pass (30 Days)',
         usdPrice: 24.99,
         usdLabel: '$24.99',
-        duration: '30 Days (1 Mois)'
+        duration: '30 Days (1 Month)'
       },
       'pro_3m': {
         id: 'pro_3m',
         name: 'Pro 3-Month Pass (90 Days)',
         usdPrice: 49.99,
         usdLabel: '$49.99',
-        duration: '90 Days (3 Mois · Remise 33%)'
+        duration: '90 Days (3 Months · Save 33%)'
       },
       'pro_6m': {
         id: 'pro_6m',
         name: 'Pro 6-Month Pass (180 Days)',
         usdPrice: 89.99,
         usdLabel: '$89.99',
-        duration: '180 Days (6 Mois · Remise 40%)'
+        duration: '180 Days (6 Months · Save 40%)'
       },
       'annual_enterprise': {
         id: 'annual_enterprise',
@@ -3629,7 +3673,7 @@
       return `https://tronscan.org/#/transaction/${txHash}`;
     }
 
-    function openUpgradeModal(defaultPlan = 'pro_1m') {
+    function openUpgradeModal(defaultPlan = 'pro_1m', defaultRail = 'card') {
       playSound('click');
       let normalizedPlan = 'pro_3m';
       if (defaultPlan === 'pro_1m' || defaultPlan === 'pro_unlimited') normalizedPlan = 'pro_1m';
@@ -3662,7 +3706,7 @@
         if (emEl && !emEl.value) emEl.value = currentUser.email || '';
       }
 
-      switchUpgradeRail('card');
+      switchUpgradeRail(defaultRail === 'crypto' ? 'crypto' : 'card');
 
       try {
         selectUpgradePlan(normalizedPlan);
