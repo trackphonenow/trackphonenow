@@ -1080,11 +1080,11 @@
               <div>
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider border border-amber-300 mb-1">
                   <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-                  <span>Confirmation Blockchain en cours</span>
+                  <span id="pendingBannerBadgeText">Verification In Progress</span>
                 </div>
-                <h4 class="text-base font-extrabold text-slate-900">Paiement Crypto En Cours de Validation</h4>
-                <p class="text-xs text-slate-600 mt-0.5">
-                  Une transaction pour votre surclassement est enregistrée. L'accès Pro s'activera dès la validation du bloc sur la blockchain.
+                <h4 class="text-base font-extrabold text-slate-900" id="pendingBannerTitle">Payment Pending Confirmation</h4>
+                <p class="text-xs text-slate-600 mt-0.5" id="pendingBannerSubtitle">
+                  Your upgrade transaction is recorded. Pro access activates automatically once confirmed.
                 </p>
               </div>
             </div>
@@ -1095,14 +1095,24 @@
                 class="py-2 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
               >
                 <i class="ph-bold ph-arrows-clockwise text-sm"></i>
-                <span>Vérifier Statut Blockchain</span>
+                <span>Verify Payment Status</span>
               </button>
+              <a
+                id="btnResumeCardCheckout"
+                href="#"
+                target="_blank"
+                rel="noopener"
+                class="hidden py-2 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+              >
+                <i class="ph-bold ph-credit-card text-sm"></i>
+                <span>Resume Checkout</span>
+              </a>
               <button 
                 onclick="cancelPendingPayment()" 
                 class="py-2 px-3 rounded-xl border border-slate-300 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 font-bold text-xs transition cursor-pointer"
-                title="Annuler si vous avez entré un mauvais hash"
+                title="Cancel pending payment request"
               >
-                Annuler
+                Cancel
               </button>
             </div>
           </div>
@@ -1110,16 +1120,16 @@
           <!-- Pending Details Strip -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-white rounded-2xl border border-amber-200 text-xs font-mono">
             <div>
-              <span class="text-slate-400 font-sans font-bold text-[10px] uppercase block">Pass Demandé</span>
-              <span class="font-bold text-slate-900" id="pendingBannerPlan">Pro 3-Mois ($49.99)</span>
+              <span class="text-slate-400 font-sans font-bold text-[10px] uppercase block">Requested Pass</span>
+              <span class="font-bold text-slate-900" id="pendingBannerPlan">Pro 3-Month ($49.99)</span>
             </div>
             <div>
-              <span class="text-slate-400 font-sans font-bold text-[10px] uppercase block">Devise / Réseau</span>
-              <span class="font-bold text-slate-900" id="pendingBannerCurrency">USDT (TRC-20)</span>
+              <span class="text-slate-400 font-sans font-bold text-[10px] uppercase block">Method / Network</span>
+              <span class="font-bold text-slate-900" id="pendingBannerCurrency">Visa / Mastercard</span>
             </div>
             <div>
-              <span class="text-slate-400 font-sans font-bold text-[10px] uppercase block">Hash de Transaction (TXID)</span>
-              <a id="pendingBannerExplorerLink" href="#" target="_blank" class="text-blue-600 font-bold hover:underline truncate flex items-center gap-1">
+              <span class="text-slate-400 font-sans font-bold text-[10px] uppercase block">Transaction Reference</span>
+              <a id="pendingBannerExplorerLink" href="#" target="_blank" rel="noopener" class="text-blue-600 font-bold hover:underline truncate flex items-center gap-1">
                 <span id="pendingBannerTxHash" class="truncate">0x...</span>
                 <i class="ph-bold ph-arrow-square-out shrink-0"></i>
               </a>
@@ -1186,7 +1196,7 @@
             </div>
             <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 flex items-center gap-1.5 self-start sm:self-auto">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Zero-KYC Crypto Settlement</span>
+              <span>Card, Apple Pay, iDEAL &amp; Crypto</span>
             </span>
           </div>
 
@@ -1263,7 +1273,7 @@
                 <ul class="mt-4 space-y-2 text-xs text-slate-300">
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> Everything included in 3-Month Pass</li>
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> <b>Maximum 40% Discount</b></li>
-                  <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> <b>Rapports Forensics PDF</b> (SHA-256)</li>
+                  <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> <b>Forensic PDF Reports</b> (SHA-256)</li>
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> Certified Forensic Dossier Exports</li>
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-amber-400"></i> <b>Dedicated SS7 / HLR Queue</b> Top Priority</li>
                 </ul>
@@ -1276,16 +1286,36 @@
           </div>
         </div>
 
-        <!-- Official Crypto Payment Wallets & Explorers -->
+        <!-- Instant Card & Crypto Pass Top-Up -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <i class="ph-bold ph-credit-card text-emerald-600 text-lg"></i>
+                <span>Instant Card, Apple Pay &amp; Pass Top-Up</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Top up or renew your pass instantly with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, or Bancontact.
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="openUpgradeModal('pro_1m')"
+              class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
+            >
+              <i class="ph-bold ph-lightning text-sm"></i>
+              <span>Top Up with Card / Apple Pay</span>
+            </button>
+          </div>
+
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <i class="ph-bold ph-currency-circle-dollar text-blue-600 text-lg"></i>
-                <span>Crypto Deposit Wallets & Explorers (Paiement Crypto)</span>
+                <span>Direct Crypto Deposit Wallets &amp; Explorers</span>
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">
-                Send renewals or pass top-ups directly via any of the supported blockchain networks:
+                Or send renewals and pass top-ups directly via any supported blockchain network:
               </p>
             </div>
             <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
@@ -3647,6 +3677,7 @@
 
     const PLAN_EUR_MAP = {
       'pro_1m': 25,
+      'pro_unlimited': 25,
       'pro_3m': 50,
       'pro_6m': 90,
       'annual_enterprise': 140
@@ -3706,6 +3737,17 @@
         return;
       }
 
+      // Open checkout tab synchronously during user click so mobile/desktop popup blockers never block it
+      let payWin = null;
+      try {
+        payWin = window.open('about:blank', '_blank');
+        if (payWin) {
+          payWin.document.write(
+            '<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#f8fafc;color:#0f172a;"><div style="text-align:center;"><h2>Connecting to Secure Payment Gateway...</h2><p style="color:#64748b;">Please wait a moment while we initialize ' + selectedCardMethod + '.</p></div></body></html>'
+          );
+        }
+      } catch (_) {}
+
       btn.disabled = true;
       if (btnText) btnText.textContent = `Connecting to ${selectedCardMethod} Gateway...`;
 
@@ -3736,12 +3778,17 @@
           if (openLink) openLink.href = data.checkoutUrl;
           if (readyBox) readyBox.classList.remove('hidden');
 
+          if (payWin && !payWin.closed) {
+            payWin.location.href = data.checkoutUrl;
+          }
+          fetchPendingPayment();
           showToast(`Secure ${selectedCardMethod} payment page ready!`);
-          window.open(data.checkoutUrl, '_blank', 'noopener');
         } else {
+          if (payWin && !payWin.closed) payWin.close();
           showToast(data.error || 'Could not initialize payment gateway.', true);
         }
       } catch (err) {
+        if (payWin && !payWin.closed) payWin.close();
         showToast('Network error connecting to payment gateway.', true);
       } finally {
         btn.disabled = false;
@@ -3868,7 +3915,7 @@
       const wallet = UPGRADE_WALLETS[selectedUpgradeCurrency];
 
       btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin mr-2">⚙</span> Scan des nœuds Blockchain en cours...`;
+      btn.innerHTML = `<span class="animate-spin mr-2">⚙</span> Scanning Blockchain Nodes...`;
 
       const token = localStorage.getItem('authToken');
       try {
@@ -3892,7 +3939,7 @@
             // Instant on-chain confirmation
             playSound('lock');
             closeUpgradeModal();
-            showToast(`🎉 PAIEMENT VALIDÉ SUR LA BLOCKCHAIN ! Vous êtes désormais sur ${plan.name} !`);
+            showToast(`🎉 PAYMENT CONFIRMED ON BLOCKCHAIN! You are now on ${plan.name}!`);
 
             if (data.user) {
               currentUser = data.user;
@@ -3910,20 +3957,20 @@
             const walletAddrEl = document.getElementById('modalPendingWalletAddr');
             if (walletAddrEl) walletAddrEl.textContent = wallet.address;
 
-            showToast('📡 Scan de la blockchain activé. Vérification automatique en cours...');
+            showToast('📡 Blockchain scanner active. Automatic verification running...');
             fetchPendingPayment();
 
             // Start automated polling every 4 seconds
             startModalBlockchainPolling();
           }
         } else {
-          showToast(data.error || 'Erreur lors de la vérification.', true);
+          showToast(data.error || 'Verification error.', true);
         }
       } catch (err) {
-        showToast('Erreur réseau lors de la vérification.', true);
+        showToast('Network error during verification.', true);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-check-circle text-xl text-emerald-300"></i> <span>J'ai effectué le paiement (Vérifier la Blockchain)</span>`;
+        btn.innerHTML = `<i class="ph-bold ph-check-circle text-xl text-emerald-300"></i> <span>I Have Sent Payment (Verify Blockchain)</span>`;
       }
     }
 
@@ -3931,7 +3978,7 @@
       const btn = document.getElementById('modalVerifyBtn');
       if (!silent && btn) {
         btn.disabled = true;
-        btn.innerHTML = `<span class="animate-spin mr-2">⚙</span> Consultation des explorateurs de blocs...`;
+        btn.innerHTML = `<span class="animate-spin mr-2">⚙</span> Querying Blockchain Explorers...`;
       }
 
       const token = localStorage.getItem('authToken');
@@ -3948,7 +3995,7 @@
           stopModalBlockchainPolling();
           playSound('lock');
           closeUpgradeModal();
-          showToast(`🎉 TRANSACTION CONFIRMÉE SUR LA BLOCKCHAIN ! Pack Pro activé avec succès !`);
+          showToast(`🎉 TRANSACTION CONFIRMED ON BLOCKCHAIN! Pro Console activated.`);
           if (data.user) {
             currentUser = data.user;
             localStorage.setItem('authUser', JSON.stringify(data.user));
@@ -3956,10 +4003,10 @@
           }
           fetchPendingPayment();
         } else if (!silent) {
-          showToast(data.message || '🟡 Transaction toujours en attente de détection sur la blockchain.', true);
+          showToast(data.message || '🟡 Transaction still awaiting blockchain confirmation.', true);
         }
       } catch (e) {
-        if (!silent) showToast('Erreur de connexion blockchain.', true);
+        if (!silent) showToast('Blockchain connection error.', true);
       } finally {
         if (!silent && btn) {
           btn.disabled = false;
@@ -3972,7 +4019,7 @@
       const btn = document.getElementById('btnCheckBillingPending');
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<span class="animate-spin mr-1">⚙</span> Vérification...`;
+        btn.innerHTML = `<span class="animate-spin mr-1">⚙</span> Checking...`;
       }
 
       const token = localStorage.getItem('authToken');
@@ -3987,7 +4034,7 @@
         const data = await res.json();
         if (data.success && data.confirmed) {
           playSound('lock');
-          showToast(`🎉 PAIEMENT CONFIRMÉ SUR LA BLOCKCHAIN ! Console Pro activée.`);
+          showToast(`🎉 PAYMENT CONFIRMED ON BLOCKCHAIN! Pro Console activated.`);
           if (data.user) {
             currentUser = data.user;
             localStorage.setItem('authUser', JSON.stringify(data.user));
@@ -3995,20 +4042,20 @@
           }
           fetchPendingPayment();
         } else {
-          showToast(data.message || '🟡 Transaction en attente de blocs validés (Mempool)...', true);
+          showToast(data.message || '🟡 Transaction awaiting block confirmations (Mempool)...', true);
         }
       } catch (e) {
-        showToast('Erreur de vérification.', true);
+        showToast('Verification error.', true);
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = `<i class="ph-bold ph-arrows-clockwise text-sm"></i> <span>Vérifier Statut Blockchain</span>`;
+          btn.innerHTML = `<i class="ph-bold ph-arrows-clockwise text-sm"></i> <span>Verify Payment Status</span>`;
         }
       }
     }
 
     async function cancelPendingPayment() {
-      if (!confirm('Voulez-vous annuler cette demande de paiement en attente ? Vous pourrez soumettre une nouvelle transaction.')) return;
+      if (!confirm('Cancel this pending payment request? You can start a new checkout anytime.')) return;
       const token = localStorage.getItem('authToken');
       try {
         const res = await fetch('/api/payment/cancel-pending', {
@@ -4020,11 +4067,11 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast('Demande de paiement annulée.');
+          showToast('Pending payment request cancelled.');
           fetchPendingPayment();
         }
       } catch (e) {
-        showToast('Erreur lors de l’annulation.', true);
+        showToast('Error cancelling payment request.', true);
       }
     }
 
@@ -4041,20 +4088,46 @@
           const p = data.pendingPayment;
           banner.classList.remove('hidden');
 
+          const isCard = p.txHash && p.txHash.startsWith('paynl_');
           const planName = UPGRADE_PLANS[p.plan] ? UPGRADE_PLANS[p.plan].name : 'Pro Pass';
           document.getElementById('pendingBannerPlan').textContent = `${planName} (${p.amount})`;
           document.getElementById('pendingBannerCurrency').textContent = p.currency;
-          
-          const hashShort = p.txHash.length > 20 ? `${p.txHash.substring(0, 10)}...${p.txHash.substring(p.txHash.length - 8)}` : p.txHash;
+
+          const hashShort = p.txHash.length > 22 ? `${p.txHash.substring(0, 12)}...${p.txHash.substring(p.txHash.length - 6)}` : p.txHash;
           document.getElementById('pendingBannerTxHash').textContent = hashShort;
-          document.getElementById('pendingBannerExplorerLink').href = getExplorerTxUrl(p.currency, p.txHash);
+
+          const badgeEl = document.getElementById('pendingBannerBadgeText');
+          const titleEl = document.getElementById('pendingBannerTitle');
+          const subEl = document.getElementById('pendingBannerSubtitle');
+          const checkBtn = document.getElementById('btnCheckBillingPending');
+          const resumeBtn = document.getElementById('btnResumeCardCheckout');
+          const expLink = document.getElementById('pendingBannerExplorerLink');
+
+          if (isCard) {
+            if (badgeEl) badgeEl.textContent = 'Checkout Session Open';
+            if (titleEl) titleEl.textContent = 'Card / Instant Payment Session Ready';
+            if (subEl) subEl.textContent = 'Complete your payment in the secure Pay.nl checkout window to activate your Pro Pass.';
+            if (checkBtn) checkBtn.classList.add('hidden');
+            if (resumeBtn) {
+              resumeBtn.classList.remove('hidden');
+              resumeBtn.href = p.walletAddress || '#';
+            }
+            if (expLink) expLink.href = p.walletAddress || '#';
+          } else {
+            if (badgeEl) badgeEl.textContent = 'Blockchain Verification In Progress';
+            if (titleEl) titleEl.textContent = 'Crypto Payment Pending Confirmation';
+            if (subEl) subEl.textContent = 'Your transaction is recorded. Pro access activates automatically once confirmed on-chain.';
+            if (checkBtn) checkBtn.classList.remove('hidden');
+            if (resumeBtn) resumeBtn.classList.add('hidden');
+            if (expLink) expLink.href = getExplorerTxUrl(p.currency, p.txHash);
+          }
 
           // Update Status pill in billing tab
           const pill = document.getElementById('billingStatusPill');
           const pillTxt = document.getElementById('billingStatusText');
           if (pill && pillTxt && currentUser && currentUser.planStatus !== 'active') {
             pill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-300 mb-2";
-            pillTxt.textContent = "🟡 En attente de validation Blockchain";
+            pillTxt.textContent = isCard ? "⏳ Card Checkout Session Pending" : "🟡 Awaiting Blockchain Confirmation";
           }
         } else {
           banner.classList.add('hidden');
