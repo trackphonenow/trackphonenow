@@ -278,17 +278,17 @@
       <a 
         id="topAdminBtn" 
         href="/console-x92" 
-        class="hidden py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-xs shadow-xs items-center gap-1.5 transition"
+        class="hidden py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs shadow-xs items-center gap-1.5 transition"
       >
-        <i class="ph-bold ph-shield-check text-purple-600 text-base"></i>
+        <i class="ph-bold ph-shield-check text-blue-600 text-base"></i>
         <span class="hidden sm:inline">Admin Console</span>
       </a>
 
-      <!-- Calm Institutional Status Pill -->
-      <div id="topPlanBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
+      <!-- Calm Institutional Status Pill (Clickable to Upgrade) -->
+      <button type="button" onclick="openUpgradeModal('pro_1m', 'card')" id="topPlanBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs font-medium text-slate-600 transition cursor-pointer">
         <span class="w-2 h-2 rounded-full bg-slate-400"></span>
         <span id="topPlanText" class="font-mono text-[11px] font-semibold text-slate-700">Free Tier</span>
-      </div>
+      </button>
 
       <!-- User Profile Dropdown Button -->
       <div class="relative">
@@ -321,22 +321,18 @@
           </div>
 
           <div class="py-1">
-            <a id="dropdownAdminLink" href="/console-x92" class="hidden w-full text-left px-4 py-2.5 text-xs text-purple-700 hover:bg-purple-50 flex items-center gap-2.5 font-bold">
-              <i class="ph-bold ph-shield-check text-purple-600 text-base"></i>
+            <a id="dropdownAdminLink" href="/console-x92" class="hidden w-full text-left px-4 py-2.5 text-xs text-slate-800 hover:bg-slate-100 flex items-center gap-2.5 font-bold">
+              <i class="ph-bold ph-shield-check text-blue-600 text-base"></i>
               <span>Master Admin Console</span>
             </a>
             <button onclick="switchTab('billing')" class="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-semibold">
               <i class="ph-bold ph-credit-card text-blue-600 text-base"></i>
-              <span>Subscription & Crypto Billing</span>
+              <span>Billing &amp; Subscription</span>
             </button>
             <button onclick="switchTab('settings')" class="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-semibold">
               <i class="ph-bold ph-gear text-slate-400 text-base"></i>
               <span>Account Settings</span>
             </button>
-            <a href="/auth.html?mode=register" class="w-full text-left px-4 py-2.5 text-xs text-blue-600 hover:bg-blue-50 flex items-center gap-2.5 font-bold">
-              <i class="ph-bold ph-user-plus text-base"></i>
-              <span>Inscription (New Account)</span>
-            </a>
           </div>
 
           <div class="border-t border-slate-100 pt-1">
@@ -394,7 +390,7 @@
           class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100"
         >
           <i class="ph-bold ph-credit-card text-lg text-slate-400"></i>
-          <span class="whitespace-nowrap">Crypto Billing & Pass</span>
+          <span class="whitespace-nowrap">Billing &amp; Upgrade</span>
         </button>
 
         <button 
@@ -403,15 +399,15 @@
           class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100"
         >
           <i class="ph-bold ph-gear text-lg text-slate-400"></i>
-          <span class="whitespace-nowrap">Security & Privacy</span>
+          <span class="whitespace-nowrap">Security &amp; Privacy</span>
         </button>
 
         <a 
           id="navAdminLink" 
           href="/console-x92" 
-          class="hidden w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 shadow-xs"
+          class="hidden w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 shadow-xs"
         >
-          <i class="ph-bold ph-shield-check text-lg text-purple-600"></i>
+          <i class="ph-bold ph-shield-check text-lg text-blue-600"></i>
           <span class="whitespace-nowrap">Admin Console</span>
         </a>
 
@@ -521,7 +517,7 @@
                       <input 
                         type="text" 
                         id="standbyCountrySearch" 
-                        placeholder="Rechercher pays ou indicatif..." 
+                        placeholder="Search country or dial code..." 
                         oninput="filterStandbyCountries(this.value)"
                         class="w-full bg-transparent outline-none text-xs font-semibold placeholder:text-slate-400 text-slate-800"
                         autocomplete="off"
@@ -1305,69 +1301,89 @@
           </div>
         </div>
 
-        <!-- SECTION 1: DEDICATED CARD & INSTANT PAYMENTS -->
-        <div class="bg-white rounded-2xl border border-emerald-200 p-6 shadow-xs space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 mb-1.5">
+        <!-- PAYMENT METHODS: 2 CLEAN SIDE-BY-SIDE CARDS -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- CARD 1: INSTANT FIAT PAYMENTS -->
+          <div class="bg-white rounded-2xl border border-emerald-200 p-6 shadow-xs flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                 <i class="ph-bold ph-lightning text-xs"></i>
                 <span>INSTANT FIAT CHECKOUT</span>
               </div>
               <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <i class="ph-bold ph-credit-card text-emerald-600 text-xl"></i>
-                <span>Card, Apple Pay, Google Pay &amp; Bank Top-Up</span>
+                <span>Card, Apple Pay, Google Pay &amp; Bank</span>
               </h3>
-              <p class="text-xs text-slate-500 mt-0.5">
-                Pay securely with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact, Maestro, or Click2Pay.
+              <p class="text-xs text-slate-500">
+                Instant activation with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact, Maestro, or Click2Pay.
               </p>
+              <div class="flex flex-wrap items-center gap-1.5 pt-2 text-[11px] font-bold text-slate-600">
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">Visa / MC</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">Apple Pay</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">Google Pay</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">iDEAL</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">Bancontact</span>
+              </div>
             </div>
             <button
               type="button"
               onclick="openUpgradeModal('pro_1m', 'card')"
-              class="py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
+              class="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <i class="ph-bold ph-credit-card text-base"></i>
               <span>Pay by Card / Apple Pay</span>
             </button>
           </div>
-          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-[11px] font-bold text-slate-600">
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Visa / Mastercard</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Apple Pay</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Google Pay</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">iDEAL</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Bancontact</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Maestro</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">Click2Pay</span>
-          </div>
-        </div>
 
-        <!-- SECTION 2: DEDICATED CRYPTOCURRENCY TOP-UP (SEPARATE FROM CARD) -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div>
-              <div class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 mb-1.5">
+          <!-- CARD 2: CRYPTOCURRENCY CHECKOUT -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
                 <i class="ph-bold ph-currency-btc text-xs"></i>
                 <span>CRYPTOCURRENCY SETTLEMENT</span>
               </div>
               <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <i class="ph-bold ph-currency-circle-dollar text-blue-600 text-xl"></i>
-                <span>Crypto Deposit Wallets &amp; Explorers</span>
+                <span>USDT, Bitcoin, Ethereum &amp; Solana</span>
               </h3>
-              <p class="text-xs text-slate-500 mt-0.5">
-                Prefer paying with crypto? Send renewals or pass top-ups via any supported blockchain network:
+              <p class="text-xs text-slate-500">
+                Private blockchain settlement with automatic mempool detection across TRC-20, BEP-20, ERC-20, BTC, ETH, SOL, and LTC.
               </p>
+              <div class="flex flex-wrap items-center gap-1.5 pt-2 text-[11px] font-bold text-slate-600">
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">USDT TRC-20</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">BTC</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">ETH</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">SOL</span>
+                <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">LTC</span>
+              </div>
             </div>
-            <button
-              type="button"
-              onclick="openUpgradeModal('pro_1m', 'crypto')"
-              class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
-            >
-              <i class="ph-bold ph-qr-code text-base"></i>
-              <span>Open Crypto Checkout</span>
-            </button>
+            <div class="space-y-2">
+              <button
+                type="button"
+                onclick="openUpgradeModal('pro_1m', 'crypto')"
+                class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <i class="ph-bold ph-qr-code text-base"></i>
+                <span>Open Crypto Checkout</span>
+              </button>
+              <button
+                type="button"
+                onclick="document.getElementById('directCryptoWalletsDrawer').classList.toggle('hidden')"
+                class="w-full text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+              >
+                View Direct Deposit Wallet Addresses
+              </button>
+            </div>
           </div>
+        </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs">
+        <!-- COLLAPSIBLE DIRECT CRYPTO WALLETS DRAWER -->
+        <div id="directCryptoWalletsDrawer" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h4 class="text-sm font-extrabold text-slate-900">Direct Crypto Deposit Addresses</h4>
+            <button type="button" onclick="document.getElementById('directCryptoWalletsDrawer').classList.add('hidden')" class="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer">Hide</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             
             <!-- USDT TRC-20 -->
             <div class="p-4 rounded-xl border border-blue-300 bg-blue-50/30 flex flex-col justify-between space-y-2">
