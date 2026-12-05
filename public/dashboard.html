@@ -1799,30 +1799,7 @@
             </div>
           </div>
 
-          <!-- Redirect Result Box (shown once link is generated) -->
-          <div id="cardCheckoutReadyBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
-                <i class="ph-bold ph-lock-key text-emerald-600 text-base"></i>
-                <span>Secure Checkout Session Ready</span>
-              </span>
-              <span class="text-[10px] font-mono font-bold text-emerald-700 uppercase">Pay.nl Verified</span>
-            </div>
-            <p class="text-[11px] text-emerald-800 leading-relaxed">
-              Your encrypted payment link has been generated. Click below if the checkout window did not open automatically.
-            </p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <a id="cardCheckoutOpenLink" href="#" target="_blank" rel="noopener" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs text-center flex items-center justify-center gap-1.5 transition shadow-sm">
-                <span>Open Payment Page</span>
-                <i class="ph-bold ph-arrow-square-out text-sm"></i>
-              </a>
-              <button type="button" onclick="copyCardCheckoutUrl()" class="py-2.5 px-4 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <i class="ph-bold ph-copy text-sm"></i>
-                <span>Copy Link</span>
-              </button>
-            </div>
-          </div>
-
+          <!-- Direct Redirect Checkout Action -->
           <button
             type="button"
             onclick="startCardCheckout()"
@@ -3781,19 +3758,8 @@
         return;
       }
 
-      // Open checkout tab synchronously during user click so mobile/desktop popup blockers never block it
-      let payWin = null;
-      try {
-        payWin = window.open('about:blank', '_blank');
-        if (payWin) {
-          payWin.document.write(
-            '<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#f8fafc;color:#0f172a;"><div style="text-align:center;"><h2>Connecting to Secure Payment Gateway...</h2><p style="color:#64748b;">Please wait a moment while we initialize ' + selectedCardMethod + '.</p></div></body></html>'
-          );
-        }
-      } catch (_) {}
-
       btn.disabled = true;
-      if (btnText) btnText.textContent = `Connecting to ${selectedCardMethod} Gateway...`;
+      if (btnText) btnText.textContent = `Redirecting to ${selectedCardMethod} Checkout...`;
 
       const token = localStorage.getItem('authToken');
       try {
@@ -3815,35 +3781,18 @@
         const data = await res.json();
         if (data.success && data.checkoutUrl) {
           playSound('lock');
-          latestCardCheckoutUrl = data.checkoutUrl;
-
-          const readyBox = document.getElementById('cardCheckoutReadyBox');
-          const openLink = document.getElementById('cardCheckoutOpenLink');
-          if (openLink) openLink.href = data.checkoutUrl;
-          if (readyBox) readyBox.classList.remove('hidden');
-
-          if (payWin && !payWin.closed) {
-            payWin.location.href = data.checkoutUrl;
-          }
-          fetchPendingPayment();
-          showToast(`Secure ${selectedCardMethod} payment page ready!`);
+          showToast(`Redirecting to secure ${selectedCardMethod} checkout...`);
+          window.location.href = data.checkoutUrl;
+          return;
         } else {
-          if (payWin && !payWin.closed) payWin.close();
           showToast(data.error || 'Could not initialize payment gateway.', true);
         }
       } catch (err) {
-        if (payWin && !payWin.closed) payWin.close();
         showToast('Network error connecting to payment gateway.', true);
       } finally {
         btn.disabled = false;
         updateCardCheckoutDisplay();
       }
-    }
-
-    function copyCardCheckoutUrl() {
-      if (!latestCardCheckoutUrl) return;
-      navigator.clipboard.writeText(latestCardCheckoutUrl);
-      showToast('Checkout link copied to clipboard!');
     }
 
     let modalPollTimer = null;
