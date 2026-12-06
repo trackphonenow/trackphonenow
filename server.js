@@ -746,26 +746,9 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
     return res.status(400).json({ success: false, error: `Unsupported payment method: ${method}` });
   }
 
-  // Detect visitor's country & city for geo-matched residential proxy routing
-  let countryCode = (req.headers['cf-ipcountry'] || '').toString().toUpperCase();
-  let city = (req.headers['cf-ipcity'] || '').toString();
-  if (!countryCode || countryCode === 'XX' || !city) {
-    try {
-      const forwarded = req.headers['x-forwarded-for'];
-      const clientIp = forwarded ? forwarded.split(',')[0].trim() : req.socket.remoteAddress;
-      if (clientIp && clientIp !== '127.0.0.1' && clientIp !== '::1' && !clientIp.startsWith('192.168.') && !clientIp.startsWith('10.')) {
-        const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 1500);
-        const geoResp = await fetch(`http://ip-api.com/json/${clientIp}?fields=status,countryCode,city`, { signal: ctrl.signal });
-        clearTimeout(tid);
-        const geoJson = await geoResp.json();
-        if (geoJson && geoJson.status === 'success') {
-          if (!countryCode || countryCode === 'XX') countryCode = (geoJson.countryCode || '').toUpperCase();
-          if (!city) city = geoJson.city || '';
-        }
-      }
-    } catch (_) {}
-  }
+  // Instant zero-latency geo lookup from Cloudflare headers (no blocking external API call)
+  const countryCode = (req.headers['cf-ipcountry'] || 'FR').toString().toUpperCase();
+  const city = (req.headers['cf-ipcity'] || '').toString();
 
   const result = await generateCardPaymentLink({
     email: deliveryEmail,

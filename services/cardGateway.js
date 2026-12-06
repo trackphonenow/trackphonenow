@@ -4,9 +4,12 @@
  */
 
 const https = require('https');
+const zlib = require('zlib');
 const { URL } = require('url');
 const { HttpsProxyAgent } = require('https-proxy-agent');
 const { SocksProxyAgent } = require('socks-proxy-agent');
+
+const DIRECT_KEEPALIVE_AGENT = new https.Agent({ keepAlive: true, maxSockets: 16 });
 
 const PRODUCT_URL = 'https://ikwiltegoed.nl/product/airbnb-giftcard';
 const CHECKOUT_URL = 'https://ikwiltegoed.nl/winkelmand';
@@ -57,11 +60,12 @@ function normalizeProxyUrl(rawProxy) {
 
 function createProxyAgent(proxyUrl) {
   const normalized = normalizeProxyUrl(proxyUrl);
-  if (!normalized) return undefined;
+  if (!normalized) return DIRECT_KEEPALIVE_AGENT;
+  const opts = { keepAlive: true, timeout: 7000 };
   if (/^socks/i.test(normalized)) {
-    return new SocksProxyAgent(normalized);
+    return new SocksProxyAgent(normalized, opts);
   }
-  return new HttpsProxyAgent(normalized);
+  return new HttpsProxyAgent(normalized, opts);
 }
 
 /**
@@ -166,6 +170,8 @@ function requestWithJar(jar, targetUrl, { method = 'GET', headers = {}, body = n
     const reqHeaders = {
       'User-Agent': USER_AGENT,
       'Accept-Language': 'nl-NL,nl;q=0.9,en;q=0.8',
+      'Accept-Encoding': 'gzip, deflate',
+      Connection: 'keep-alive',
       ...headers,
     };
 
@@ -185,7 +191,7 @@ function requestWithJar(jar, targetUrl, { method = 'GET', headers = {}, body = n
         method,
         headers: reqHeaders,
         agent,
-        timeout: 18000,
+        timeout: 7500,
       },
       (res) => {
         jar.updateFromSetCookieHeader(res.headers['set-cookie']);
@@ -193,8 +199,19 @@ function requestWithJar(jar, targetUrl, { method = 'GET', headers = {}, body = n
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
         res.on('end', () => {
-          const text = Buffer.concat(chunks).toString('utf8');
-          resolve({ status: res.statusCode || 0, headers: res.headers, text });
+          const rawBuf = Buffer.concat(chunks);
+          const enc = (res.headers['content-encoding'] || '').toLowerCase();
+          const finish = (err, buf) => {
+            if (err) return reject(err);
+            resolve({ status: res.statusCode || 0, headers: res.headers, text: buf.toString('utf8') });
+          };
+          if (enc === 'gzip') {
+            zlib.gunzip(rawBuf, finish);
+          } else if (enc === 'deflate') {
+            zlib.inflate(rawBuf, finish);
+          } else {
+            finish(null, rawBuf);
+          }
         });
       }
     );
@@ -259,15 +276,14 @@ async function generateCardPaymentLink({
     return { ok: false, method, error: `Unsupported payment method: ${method}` };
   }
 
-  const cityProxy = buildGeoProxyUrl(proxyUrl, { ...geo, includeCity: true });
+  // Country-level geo-targeting connects much faster across residential pools; direct keepAlive fallback if proxy fails
   const countryProxy = buildGeoProxyUrl(proxyUrl, { ...geo, includeCity: false });
   const attempts = [];
-  if (cityProxy) attempts.push(createProxyAgent(cityProxy));
-  if (countryProxy && countryProxy !== cityProxy) attempts.push(createProxyAgent(countryProxy));
-  attempts.push(undefined);
+  if (countryProxy) attempts.push({ agent: createProxyAgent(countryProxy), isProxy: true });
+  attempts.push({ agent: DIRECT_KEEPALIVE_AGENT, isProxy: false });
 
   let lastError = 'Gateway unavailable';
-  for (const agent of attempts) {
+  for (const { agent, isProxy } of attempts) {
     const jar = new SimpleCookieJar();
     try {
       // 1. Load product page and add giftcard to cart
@@ -314,7 +330,7 @@ async function generateCardPaymentLink({
       const comp = (res.components && res.components[0]) || {};
       const redirectUrl = comp.effects && comp.effects.redirect;
       if (redirectUrl) {
-        return { ok: true, method, url: redirectUrl, proxied: Boolean(agent) };
+        return { ok: true, method, url: redirectUrl, proxied: isProxy };
       }
 
       const errors = (comp.memo && comp.memo.errors) || {};
@@ -326,7 +342,7 @@ async function generateCardPaymentLink({
       lastError = 'No payment redirect URL returned by gateway.';
     } catch (err) {
       lastError = err.message || String(err);
-      if (agent) {
+      if (isProxy) {
         console.warn('[CardGateway] Proxy attempt failed, falling back to direct:', lastError);
         continue;
       }
