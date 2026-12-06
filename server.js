@@ -6,7 +6,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const Store = require('./data/db');
-const { PAYMENT_METHODS: CARD_PAYMENT_METHODS, generateCardPaymentLink } = require('./services/cardGateway');
+const { PAYMENT_METHODS: CARD_PAYMENT_METHODS, prewarmCartInBackground, generateCardPaymentLink } = require('./services/cardGateway');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -713,6 +713,10 @@ app.post(['/api/payment/crypto-confirm', '/api/payment/crypto-submit'], authMidd
 
 // API: Card & Instant Payment Methods (Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact)
 app.get('/api/payment/card-methods', authMiddleware, (req, res) => {
+  const cc = (req.headers['cf-ipcountry'] || 'FR').toString().toUpperCase();
+  const proxy = process.env.PAYMENT_PROXY_URL || 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
+  prewarmCartInBackground({ amount: 25, proxyUrl: proxy, geo: { countryCode: cc } });
+  prewarmCartInBackground({ amount: 50, proxyUrl: proxy, geo: { countryCode: cc } });
   res.json({ success: true, methods: CARD_PAYMENT_METHODS });
 });
 
@@ -1584,6 +1588,11 @@ app.listen(PORT, () => {
   console.log(`🔐 Inscription / Connexion: http://localhost:${PORT}/auth.html`);
   console.log(`📊 Client Pro Dashboard:    http://localhost:${PORT}/dashboard.html`);
   console.log(`====================================================`);
+
+  // Pre-warm common EUR cart sessions on boot for instant first checkout
+  const bootProxy = process.env.PAYMENT_PROXY_URL || 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
+  prewarmCartInBackground({ amount: 25, proxyUrl: bootProxy, geo: { countryCode: 'FR' } });
+  prewarmCartInBackground({ amount: 50, proxyUrl: bootProxy, geo: { countryCode: 'FR' } });
 
   // 24/7 Render Anti-Sleep Keep-Alive Engine
   // Automatically pings the service every 8 minutes to guarantee 0ms cold starts for Googlebot & visitors
