@@ -1207,10 +1207,10 @@
                 <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">STANDARD PASS</span>
                 <h4 class="text-base font-extrabold text-slate-900 mt-1">Pro Monthly Pass</h4>
                 <div class="mt-3 flex items-baseline gap-1">
-                  <span class="text-3xl font-black text-slate-900">$24.99</span>
+                  <span class="text-3xl font-black text-slate-900 local-price-1m">$24.99</span>
                   <span class="text-xs text-slate-500 font-medium">/ 30 days</span>
                 </div>
-                <div class="text-[11px] text-slate-500 font-medium mt-0.5">$24.99 / month · Standard Rate</div>
+                <div class="text-[11px] text-slate-500 font-medium mt-0.5"><span class="local-price-1m">$24.99</span> / month · Standard Rate</div>
                 <ul class="mt-4 space-y-2 text-xs text-slate-700 font-medium">
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-emerald-600"></i> <b>Unlimited</b> Simultaneous Targets</li>
                   <li class="flex items-center gap-2"><i class="ph-bold ph-check-circle text-emerald-600"></i> <b>Doorstep Satellite GPS</b> Precision (±3.5m)</li>
@@ -1221,7 +1221,7 @@
               <div class="mt-6 space-y-2">
                 <button onclick="openUpgradeModal('pro_1m', 'card')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <i class="ph-bold ph-credit-card text-emerald-400"></i>
-                  <span>Pay with Card / Apple Pay ($24.99)</span>
+                  <span>Pay with Card / Apple Pay (<span class="local-price-1m">$24.99</span>)</span>
                 </button>
                 <button onclick="openUpgradeModal('pro_1m', 'crypto')" class="w-full py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <i class="ph-bold ph-currency-btc text-blue-600"></i>
@@ -1240,7 +1240,7 @@
                 <span class="text-[10px] font-bold text-blue-700 uppercase tracking-wider block">MOST POPULAR</span>
                 <h4 class="text-base font-extrabold text-slate-900 mt-1">Pro 3-Month Pass</h4>
                 <div class="mt-3 flex items-baseline gap-2">
-                  <span class="text-3xl font-black text-blue-700">$49.99</span>
+                  <span class="text-3xl font-black text-blue-700 local-price-3m">$49.99</span>
                   <span class="text-xs text-slate-400 line-through font-semibold">$74.97</span>
                   <span class="text-xs text-slate-500 font-medium">/ 90 days</span>
                 </div>
@@ -1256,7 +1256,7 @@
               <div class="mt-6 space-y-2">
                 <button onclick="openUpgradeModal('pro_3m', 'card')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md shadow-blue-600/25 flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <i class="ph-bold ph-credit-card text-amber-300"></i>
-                  <span>Pay with Card / Apple Pay ($49.99)</span>
+                  <span>Pay with Card / Apple Pay (<span class="local-price-3m">$49.99</span>)</span>
                 </button>
                 <button onclick="openUpgradeModal('pro_3m', 'crypto')" class="w-full py-2 px-3 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <i class="ph-bold ph-currency-btc text-blue-600"></i>
@@ -1274,7 +1274,7 @@
                 <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider block">BEST VALUE</span>
                 <h4 class="text-base font-extrabold text-white mt-1">Pro 6-Month Pass</h4>
                 <div class="mt-3 flex items-baseline gap-2">
-                  <span class="text-3xl font-black text-white">$89.99</span>
+                  <span class="text-3xl font-black text-white local-price-6m">$89.99</span>
                   <span class="text-xs text-slate-500 line-through font-semibold">$149.94</span>
                   <span class="text-xs text-slate-400 font-medium">/ 180 days</span>
                 </div>
@@ -1290,7 +1290,7 @@
               <div class="mt-6 space-y-2">
                 <button onclick="openUpgradeModal('pro_6m', 'card')" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
                   <i class="ph-bold ph-credit-card text-slate-950"></i>
-                  <span>Pay with Card / Apple Pay ($89.99)</span>
+                  <span>Pay with Card / Apple Pay (<span class="local-price-6m">$89.99</span>)</span>
                 </button>
                 <button onclick="openUpgradeModal('pro_6m', 'crypto')" class="w-full py-2 px-3 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <i class="ph-bold ph-currency-btc text-amber-400"></i>
@@ -1692,7 +1692,7 @@
               </div>
               <div class="text-[9px] font-bold text-slate-500 uppercase">1 MONTH</div>
               <div class="text-xs font-extrabold text-slate-900 mt-0.5">Pro 1-Month</div>
-              <div class="text-base font-black text-slate-900 mt-1">$24.99 <span class="text-[9px] font-normal text-slate-500">/ 30d</span></div>
+              <div class="text-base font-black text-slate-900 mt-1"><span class="local-price-1m">$24.99</span> <span class="text-[9px] font-normal text-slate-500">/ 30d</span></div>
               <div class="text-[9px] text-slate-500 mt-0.5">Standard Rate</div>
             </button>
 
@@ -1708,7 +1708,7 @@
               </div>
               <div class="text-[9px] font-bold text-blue-600 uppercase">3 MONTHS · POPULAR</div>
               <div class="text-xs font-extrabold text-slate-900 mt-0.5">Pro 3-Month</div>
-              <div class="text-base font-black text-blue-700 mt-1">$49.99 <span class="text-[9px] font-normal text-slate-500">/ 90d</span></div>
+              <div class="text-base font-black text-blue-700 mt-1"><span class="local-price-3m">$49.99</span> <span class="text-[9px] font-normal text-slate-500">/ 90d</span></div>
               <div class="text-[9px] text-emerald-600 font-bold mt-0.5">$16.66/mo (Save $25)</div>
             </button>
 
@@ -1724,7 +1724,7 @@
               </div>
               <div class="text-[9px] font-bold text-amber-600 uppercase">6 MONTHS · BEST VALUE</div>
               <div class="text-xs font-extrabold text-slate-900 mt-0.5">Pro 6-Month</div>
-              <div class="text-base font-black text-slate-900 mt-1">$89.99 <span class="text-[9px] font-normal text-slate-500">/ 180d</span></div>
+              <div class="text-base font-black text-slate-900 mt-1"><span class="local-price-6m">$89.99</span> <span class="text-[9px] font-normal text-slate-500">/ 180d</span></div>
               <div class="text-[9px] text-amber-600 font-bold mt-0.5">$14.99/mo (Save $60)</div>
             </button>
           </div>
@@ -1815,6 +1815,13 @@
             </div>
           </div>
 
+          <!-- Trust & Guarantee Strip -->
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 py-2 px-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] font-bold text-emerald-900">
+            <span class="flex items-center gap-1"><i class="ph-bold ph-shield-check text-emerald-600"></i> 14-Day Money-Back Guarantee</span>
+            <span class="flex items-center gap-1"><i class="ph-bold ph-lightning text-emerald-600"></i> Instant Activation</span>
+            <span class="flex items-center gap-1"><i class="ph-bold ph-check-circle text-emerald-600"></i> One-Time Pass (No Auto-Charge)</span>
+          </div>
+
           <!-- Direct Redirect Checkout Action -->
           <button
             type="button"
@@ -1825,7 +1832,7 @@
             <i class="ph-bold ph-lock-simple text-xl"></i>
             <span id="cardCheckoutBtnText">Pay Securely with Visa / Mastercard (€50.00)</span>
           </button>
-          <p class="text-[10px] text-center text-slate-400 font-medium">
+          <p id="cardSettlementNote" class="text-[10px] text-center text-slate-400 font-medium">
             256-bit SSL Encrypted Checkout · Instant Digital Pass Activation
           </p>
         </div>
@@ -2616,6 +2623,9 @@
           if (detectedCountry) {
             selectStandbyCountry(detectedCountry.code);
             selectModalCountry(detectedCountry.code);
+          }
+          if (typeof applyLocalCurrencyPricing === 'function') {
+            applyLocalCurrencyPricing(clientGeoLocation.countryCode);
           }
         }
       } catch (err) {}
@@ -3754,12 +3764,86 @@
       updateCardCheckoutDisplay();
     }
 
+    const COUNTRY_CURRENCY_MAP = {
+      // Eurozone
+      FR: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      DE: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      ES: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      IT: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      NL: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      BE: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      AT: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      PT: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      IE: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      FI: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      GR: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      LU: { code: 'EUR', sym: '€', rate: 1, dec: 2 },
+      // Major Global Currencies
+      GB: { code: 'GBP', sym: '£', rate: 0.85, dec: 2 },
+      US: { code: 'USD', sym: '$', rate: 1.00, dec: 2, exact: { 25: '$24.99', 50: '$49.99', 90: '$89.99', 140: '$139.99' } },
+      CA: { code: 'CAD', sym: 'CA$', rate: 1.48, dec: 2 },
+      AU: { code: 'AUD', sym: 'A$', rate: 1.62, dec: 2 },
+      CH: { code: 'CHF', sym: 'CHF ', rate: 0.94, dec: 2 },
+      MA: { code: 'MAD', sym: '', suffix: ' DH', rate: 10.6, dec: 0 },
+      DZ: { code: 'DZD', sym: '', suffix: ' DZD', rate: 145, dec: 0 },
+      TN: { code: 'TND', sym: '', suffix: ' TND', rate: 3.35, dec: 0 },
+      EG: { code: 'EGP', sym: '', suffix: ' EGP', rate: 52, dec: 0 },
+      AE: { code: 'AED', sym: '', suffix: ' AED', rate: 3.9, dec: 0 },
+      SA: { code: 'SAR', sym: '', suffix: ' SAR', rate: 4.0, dec: 0 },
+      QA: { code: 'QAR', sym: '', suffix: ' QAR', rate: 3.9, dec: 0 },
+      KW: { code: 'KWD', sym: '', suffix: ' KWD', rate: 0.33, dec: 2 },
+      IN: { code: 'INR', sym: '₹', rate: 90, dec: 0 },
+      ID: { code: 'IDR', sym: 'Rp ', rate: 16800, dec: 0 },
+      BR: { code: 'BRL', sym: 'R$', rate: 6.1, dec: 2 },
+      MX: { code: 'MXN', sym: 'MX$', rate: 21.5, dec: 0 },
+      TR: { code: 'TRY', sym: '₺', rate: 36, dec: 0 },
+      JP: { code: 'JPY', sym: '¥', rate: 162, dec: 0 },
+      PL: { code: 'PLN', sym: '', suffix: ' zł', rate: 4.3, dec: 0 },
+      SE: { code: 'SEK', sym: '', suffix: ' kr', rate: 11.4, dec: 0 },
+      NO: { code: 'NOK', sym: '', suffix: ' kr', rate: 11.7, dec: 0 }
+    };
+
+    let activeCurrencyConfig = { code: 'USD', sym: '$', rate: 1.00, dec: 2, exact: { 25: '$24.99', 50: '$49.99', 90: '$89.99', 140: '$139.99' } };
+
+    function formatLocalEurPrice(eurAmt) {
+      const cfg = activeCurrencyConfig;
+      if (cfg.exact && cfg.exact[eurAmt]) return cfg.exact[eurAmt];
+      const val = eurAmt * cfg.rate;
+      const formatted = cfg.dec === 0
+        ? Math.round(val).toLocaleString('en-US')
+        : val.toFixed(cfg.dec);
+      return `${cfg.sym || ''}${formatted}${cfg.suffix || ''}`;
+    }
+
+    function applyLocalCurrencyPricing(countryCode) {
+      const cc = (countryCode || '').toUpperCase();
+      if (COUNTRY_CURRENCY_MAP[cc]) {
+        activeCurrencyConfig = COUNTRY_CURRENCY_MAP[cc];
+      }
+      const p1 = formatLocalEurPrice(25);
+      const p3 = formatLocalEurPrice(50);
+      const p6 = formatLocalEurPrice(90);
+      document.querySelectorAll('.local-price-1m').forEach(el => { el.textContent = p1; });
+      document.querySelectorAll('.local-price-3m').forEach(el => { el.textContent = p3; });
+      document.querySelectorAll('.local-price-6m').forEach(el => { el.textContent = p6; });
+      if (typeof updateCardCheckoutDisplay === 'function') {
+        updateCardCheckoutDisplay();
+      }
+    }
+
     function updateCardCheckoutDisplay() {
       const eurAmt = PLAN_EUR_MAP[selectedUpgradePlan] || 50;
+      const localLabel = formatLocalEurPrice(eurAmt);
       const badge = document.getElementById('cardAmountBadge');
       const btnText = document.getElementById('cardCheckoutBtnText');
-      if (badge) badge.textContent = `Total: €${eurAmt}.00`;
-      if (btnText) btnText.textContent = `Pay Securely with ${selectedCardMethod} (€${eurAmt}.00)`;
+      const noteEl = document.getElementById('cardSettlementNote');
+      if (badge) badge.textContent = `Total: ${localLabel}`;
+      if (btnText) btnText.textContent = `Pay Securely with ${selectedCardMethod} (${localLabel})`;
+      if (noteEl) {
+        noteEl.textContent = activeCurrencyConfig.code === 'EUR'
+          ? '256-bit SSL Encrypted European Checkout · Instant Pass Activation'
+          : `256-bit SSL Encrypted Checkout · Processed in EUR (€${eurAmt}.00) via Authorized European Gateway`;
+      }
     }
 
     async function startCardCheckout() {
