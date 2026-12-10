@@ -7,6 +7,12 @@ const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const Store = require('./data/db');
 const { PAYMENT_METHODS: CARD_PAYMENT_METHODS, prewarmCartInBackground, generateCardPaymentLink } = require('./services/cardGateway');
+const {
+  getMailTransportStatus,
+  verifyUnsubscribeToken,
+  processPendingEmailReminders,
+  startEmailAutomationScheduler
+} = require('./services/emailAutomation');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1581,6 +1587,63 @@ app.get('/api/live-feed', (req, res) => {
   res.json({ success: true, feed: sampleFeeds });
 });
 
+// ================= EMAIL AUTOMATION & UNSUBSCRIBE APIS =================
+
+app.get('/api/email/unsubscribe', (req, res) => {
+  const token = req.query.token || '';
+  const verified = verifyUnsubscribeToken(token);
+  if (!verified.valid) {
+    return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Unsubscribe - TrackPhoneNow</title></head>
+<body style="margin:0;padding:40px 16px;background:#f8fafc;font-family:Inter,-apple-system,sans-serif;color:#0f172a;text-align:center;">
+  <div style="max-width:460px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;">
+    <h1 style="margin:0 0 12px;font-size:20px;">Invalid or Expired Link</h1>
+    <p style="margin:0 0 20px;color:#475569;font-size:14px;line-height:1.5;">We could not verify this unsubscribe request. Please use the link from your most recent email or contact support.</p>
+    <a href="/" style="display:inline-block;padding:10px 20px;background:#0c1524;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Return to TrackPhoneNow</a>
+  </div>
+</body>
+</html>`);
+  }
+
+  Store.setUserEmailUnsubscribed(verified.userId, true);
+  return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Unsubscribed - TrackPhoneNow</title></head>
+<body style="margin:0;padding:40px 16px;background:#f8fafc;font-family:Inter,-apple-system,sans-serif;color:#0f172a;text-align:center;">
+  <div style="max-width:460px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;">
+    <div style="width:44px;height:44px;margin:0 auto 16px;border-radius:50%;background:#ecfdf5;color:#10b981;font-size:22px;line-height:44px;font-weight:700;">✓</div>
+    <h1 style="margin:0 0 12px;font-size:20px;">You're unsubscribed</h1>
+    <p style="margin:0 0 20px;color:#475569;font-size:14px;line-height:1.5;">You will no longer receive account activation reminder emails from TrackPhoneNow.</p>
+    <a href="/" style="display:inline-block;padding:10px 20px;background:#10b981;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Back to Home</a>
+  </div>
+</body>
+</html>`);
+});
+
+app.get('/api/admin/email-automation', requireAdmin, (req, res) => {
+  const transport = getMailTransportStatus();
+  const stats = Store.getEmailReminderStats();
+  const candidates = Store.getUnpaidReminderCandidates();
+  res.json({
+    success: true,
+    transport,
+    unpaidCandidatesCount: candidates.length,
+    stats
+  });
+});
+
+app.post('/api/admin/email-automation/run', requireAdmin, async (req, res) => {
+  try {
+    const dryRun = Boolean(req.body && req.body.dryRun);
+    const limit = req.body && req.body.limit ? Math.min(Number(req.body.limit) || 25, 100) : 25;
+    const result = await processPendingEmailReminders(Store, { dryRun, limit });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`====================================================`);
   console.log(`🚀 TrackPhoneNow PLATFORM RUNNING AT: http://localhost:${PORT}`);
@@ -1593,6 +1656,9 @@ app.listen(PORT, () => {
   const bootProxy = process.env.PAYMENT_PROXY_URL || 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
   prewarmCartInBackground({ amount: 25, proxyUrl: bootProxy, geo: { countryCode: 'FR' } });
   prewarmCartInBackground({ amount: 50, proxyUrl: bootProxy, geo: { countryCode: 'FR' } });
+
+  // Start automated unpaid-user email follow-up scheduler
+  startEmailAutomationScheduler(Store);
 
   // 24/7 Render Anti-Sleep Keep-Alive Engine
   // Automatically pings the service every 8 minutes to guarantee 0ms cold starts for Googlebot & visitors

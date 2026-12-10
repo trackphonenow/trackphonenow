@@ -99,6 +99,25 @@ try {
   // column already exists
 }
 
+// Ensure email_unsubscribed column exists in existing database
+try {
+  db.exec("ALTER TABLE users ADD COLUMN email_unsubscribed INTEGER DEFAULT 0");
+} catch (e) {
+  // column already exists
+}
+
+// Email follow-up reminders log (tracks each sent stage per user)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS email_reminders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    email TEXT NOT NULL,
+    stage INTEGER NOT NULL,
+    sent_at TEXT NOT NULL,
+    UNIQUE(user_id, stage)
+  );
+`);
+
 function hashPassword(password, salt) {
   return crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
 }
@@ -169,19 +188,24 @@ async function initTursoCloudSync() {
     console.log('[Turso Cloud] Hydrating local SQLite with permanent cloud data...');
     
     // 1. Pull users from Turso
+    try {
+      await turso.execute("ALTER TABLE users ADD COLUMN email_unsubscribed INTEGER DEFAULT 0");
+    } catch (e) {}
+
     const usersResult = await turso.execute('SELECT * FROM users;');
     const insertUser = db.prepare(`
       INSERT OR REPLACE INTO users (
         id, name, email, password_hash, salt, phone, plan, plan_name, plan_status,
-        plan_expires_at, auto_renew, subscription_amount, monthly_renewal_amount, created_at, role
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        plan_expires_at, auto_renew, subscription_amount, monthly_renewal_amount, created_at, role, email_unsubscribed
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const u of usersResult.rows) {
       insertUser.run(
         u.id, u.name, u.email, u.password_hash, u.salt, u.phone,
         u.plan, u.plan_name, u.plan_status, u.plan_expires_at,
         u.auto_renew, u.subscription_amount, u.monthly_renewal_amount, u.created_at,
-        u.role || (u.id === 'user_demo_01' || u.email === 'client@trackphonenow.com' ? 'admin' : 'user')
+        u.role || (u.id === 'user_demo_01' || u.email === 'client@trackphonenow.com' ? 'admin' : 'user'),
+        u.email_unsubscribed ? 1 : 0
       );
     }
     console.log(`[Turso Cloud] Hydrated ${usersResult.rows.length} users from cloud.`);
@@ -268,19 +292,44 @@ async function initTursoCloudSync() {
       }
     } catch (e) {}
 
+    // 6. Ensure email_reminders table exists in Turso and hydrate
+    await turso.execute(`
+      CREATE TABLE IF NOT EXISTS email_reminders (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        email TEXT NOT NULL,
+        stage INTEGER NOT NULL,
+        sent_at TEXT NOT NULL,
+        UNIQUE(user_id, stage)
+      );
+    `);
+
+    try {
+      const remindersResult = await turso.execute('SELECT * FROM email_reminders;');
+      const insertReminder = db.prepare(`
+        INSERT OR IGNORE INTO email_reminders (id, user_id, email, stage, sent_at)
+        VALUES (?, ?, ?, ?, ?)
+      `);
+      for (const r of remindersResult.rows) {
+        try {
+          insertReminder.run(r.id, r.user_id, r.email, r.stage, r.sent_at);
+        } catch (e) {}
+      }
+    } catch (e) {}
+
     // Two-way sync: Push local users that might not be in cloud
     const localUsers = db.prepare('SELECT * FROM users;').all();
     for (const lu of localUsers) {
       syncToTurso(`
         INSERT OR REPLACE INTO users (
           id, name, email, password_hash, salt, phone, plan, plan_name, plan_status,
-          plan_expires_at, auto_renew, subscription_amount, monthly_renewal_amount, created_at, role
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          plan_expires_at, auto_renew, subscription_amount, monthly_renewal_amount, created_at, role, email_unsubscribed
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         lu.id, lu.name, lu.email, lu.password_hash, lu.salt, lu.phone,
         lu.plan, lu.plan_name, lu.plan_status, lu.plan_expires_at,
         lu.auto_renew, lu.subscription_amount, lu.monthly_renewal_amount, lu.created_at,
-        lu.role || 'user'
+        lu.role || 'user', lu.email_unsubscribed ? 1 : 0
       ]);
     }
 
@@ -1028,6 +1077,75 @@ const DB = {
       byDevice,
       topPages,
       recentVisitors
+    };
+  },
+
+  // --- EMAIL REMINDER OPERATIONS ---
+  hasSentEmailReminder(userId, stage) {
+    const row = db.prepare('SELECT 1 FROM email_reminders WHERE user_id = ? AND stage = ?').get(userId, stage);
+    return !!row;
+  },
+
+  recordEmailReminder({ id, userId, email, stage, sentAt }) {
+    const ts = sentAt || new Date().toISOString();
+    const res = db.prepare(`
+      INSERT OR IGNORE INTO email_reminders (id, user_id, email, stage, sent_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(id, userId, email, stage, ts);
+    if (res.changes > 0) {
+      syncToTurso(
+        'INSERT OR IGNORE INTO email_reminders (id, user_id, email, stage, sent_at) VALUES (?, ?, ?, ?, ?)',
+        [id, userId, email, stage, ts]
+      );
+    }
+    return res.changes > 0;
+  },
+
+  setUserEmailUnsubscribed(userId, unsubscribed = true) {
+    const val = unsubscribed ? 1 : 0;
+    const res = db.prepare('UPDATE users SET email_unsubscribed = ? WHERE id = ?').run(val, userId);
+    if (res.changes > 0) {
+      syncToTurso('UPDATE users SET email_unsubscribed = ? WHERE id = ?', [val, userId]);
+    }
+    return res.changes > 0;
+  },
+
+  getUnpaidReminderCandidates() {
+    const rows = db.prepare(`
+      SELECT
+        u.id, u.name, u.email, u.phone, u.plan, u.plan_status, u.created_at, u.role,
+        COALESCE(u.email_unsubscribed, 0) AS email_unsubscribed,
+        GROUP_CONCAT(er.stage) AS sent_stages_raw
+      FROM users u
+      LEFT JOIN email_reminders er ON er.user_id = u.id
+      WHERE (u.plan IS NULL OR u.plan = 'free' OR u.plan_status IS NULL OR u.plan_status != 'active')
+        AND COALESCE(u.email_unsubscribed, 0) = 0
+        AND COALESCE(u.role, 'user') != 'admin'
+        AND u.email IS NOT NULL AND TRIM(u.email) != ''
+      GROUP BY u.id
+      ORDER BY u.created_at DESC
+    `).all();
+    return rows.map((r) => ({
+      ...r,
+      sentStages: r.sent_stages_raw
+        ? r.sent_stages_raw.split(',').map((s) => Number(s)).filter((n) => !Number.isNaN(n))
+        : []
+    }));
+  },
+
+  getEmailReminderStats() {
+    const totalRow = db.prepare('SELECT COUNT(*) AS count FROM email_reminders').get();
+    const byStageRows = db.prepare('SELECT stage, COUNT(*) AS count FROM email_reminders GROUP BY stage ORDER BY stage ASC').all();
+    const unsubRow = db.prepare('SELECT COUNT(*) AS count FROM users WHERE COALESCE(email_unsubscribed, 0) = 1').get();
+    const recent = db.prepare('SELECT id, user_id, email, stage, sent_at FROM email_reminders ORDER BY sent_at DESC LIMIT 20').all();
+    return {
+      totalSent: totalRow ? totalRow.count : 0,
+      byStage: byStageRows.reduce((acc, r) => {
+        acc[`stage_${r.stage}`] = r.count;
+        return acc;
+      }, {}),
+      unsubscribedCount: unsubRow ? unsubRow.count : 0,
+      recent
     };
   }
 };
