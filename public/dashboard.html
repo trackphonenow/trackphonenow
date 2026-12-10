@@ -1315,7 +1315,7 @@
                 <span>Card, Apple Pay, Google Pay &amp; Bank</span>
               </h3>
               <p class="text-xs text-slate-500">
-                Instant activation with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact, Maestro, or Click2Pay.
+                Instant activation with Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact, or Maestro.
               </p>
               <div class="flex flex-wrap items-center gap-1.5 pt-2 text-[11px] font-bold text-slate-600">
                 <span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">Visa / MC</span>
@@ -1759,8 +1759,8 @@
 
         <!-- RAIL A: CARD / INSTANT PAY -->
         <div id="upgradeRailCard" class="space-y-3.5">
-          <!-- Method Selector -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="cardMethodGrid">
+          <!-- Method Selector (6 verified live gateways) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="cardMethodGrid">
             <button type="button" onclick="selectCardMethod('Visa Mastercard')" data-card-method="Visa Mastercard" class="card-method-btn py-2.5 px-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-slate-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">
               <i class="ph-bold ph-credit-card text-blue-600 text-sm"></i>
               <span>Visa / MC</span>
@@ -1784,10 +1784,6 @@
             <button type="button" onclick="selectCardMethod('Maestro')" data-card-method="Maestro" class="card-method-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
               <i class="ph-bold ph-cardholder text-indigo-600 text-sm"></i>
               <span>Maestro</span>
-            </button>
-            <button type="button" onclick="selectCardMethod('Click2Pay')" data-card-method="Click2Pay" class="card-method-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer sm:col-span-2">
-              <i class="ph-bold ph-lightning text-amber-600 text-sm"></i>
-              <span>Click2Pay</span>
             </button>
           </div>
 
@@ -3826,7 +3822,9 @@
       document.querySelectorAll('.local-price-1m').forEach(el => { el.textContent = p1; });
       document.querySelectorAll('.local-price-3m').forEach(el => { el.textContent = p3; });
       document.querySelectorAll('.local-price-6m').forEach(el => { el.textContent = p6; });
-      if (typeof updateCardCheckoutDisplay === 'function') {
+      if (typeof renderUpgradeCheckout === 'function') {
+        renderUpgradeCheckout();
+      } else if (typeof updateCardCheckoutDisplay === 'function') {
         updateCardCheckoutDisplay();
       }
     }
@@ -3962,9 +3960,11 @@
         updateCardCheckoutDisplay();
       }
 
+      const eurAmt = PLAN_EUR_MAP[selectedUpgradePlan] || 50;
+      const localLabel = typeof formatLocalEurPrice === 'function' ? formatLocalEurPrice(eurAmt) : plan.usdLabel;
       const amountFormatted = wallet.formatAmount(plan.usdPrice);
       const amountEl = document.getElementById('upgradeAmountDisplay');
-      if (amountEl) amountEl.textContent = `${amountFormatted} (${plan.usdLabel})`;
+      if (amountEl) amountEl.textContent = `${amountFormatted} (${localLabel})`;
       
       const walletInput = document.getElementById('upgradeWalletInput');
       if (walletInput) walletInput.value = wallet.address;
