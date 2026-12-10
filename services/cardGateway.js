@@ -11,6 +11,7 @@ const { SocksProxyAgent } = require('socks-proxy-agent');
 
 const DIRECT_KEEPALIVE_AGENT = new https.Agent({ keepAlive: true, maxSockets: 16 });
 
+const PRODUCT_URL_25 = 'https://ikwiltegoed.nl/product/playstation-network-card-25-euro';
 const PRODUCT_URL = 'https://ikwiltegoed.nl/product/airbnb-giftcard';
 const CHECKOUT_URL = 'https://ikwiltegoed.nl/winkelmand';
 const LIVEWIRE_UPDATE_URL = 'https://ikwiltegoed.nl/livewire/update';
@@ -277,20 +278,22 @@ async function prepareCartSession({ amount = 50, proxyUrl = '', geo = {} }) {
   for (const { agent, isProxy } of attempts) {
     const jar = new SimpleCookieJar();
     try {
-      const prodResp = await requestWithJar(jar, PRODUCT_URL, { method: 'GET', agent });
+      const useFixed25 = Number(amount) <= 25;
+      const targetProdUrl = useFixed25 ? PRODUCT_URL_25 : PRODUCT_URL;
+      const prodResp = await requestWithJar(jar, targetProdUrl, { method: 'GET', agent });
       if (prodResp.status < 200 || prodResp.status >= 300) {
         throw new Error(`Product page HTTP ${prodResp.status}`);
       }
       const { token: prodToken, snapshot: prodSnap } = extractCsrfAndSnapshot(prodResp.text, 'product.product-page');
 
-      const addParams = amount !== 50 ? [amount] : [];
+      const addUpdates = useFixed25 ? {} : { value: Number(amount) };
       await postLivewire(jar, {
         token: prodToken,
         snapshot: prodSnap,
-        updates: {},
+        updates: addUpdates,
         method: 'addToCart',
-        params: addParams,
-        referer: PRODUCT_URL,
+        params: [],
+        referer: targetProdUrl,
         agent,
       });
 
