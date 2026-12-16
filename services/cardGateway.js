@@ -96,6 +96,9 @@ function buildGeoProxyUrl(rawProxy, { countryCode = '', city = '', sessionId = '
       } else {
         uname = `${uname}-country-${cc}${cleanCity ? `-city-${cleanCity}` : ''}`;
       }
+      if (sess && /-session-[a-zA-Z0-9]+/i.test(uname)) {
+        uname = uname.replace(/-session-[a-zA-Z0-9]+/i, `-session-${sess}`);
+      }
       u.username = uname;
       out = u.toString();
     }

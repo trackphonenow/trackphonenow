@@ -720,7 +720,7 @@ app.post(['/api/payment/crypto-confirm', '/api/payment/crypto-submit'], authMidd
 // API: Card & Instant Payment Methods (Visa, Mastercard, Apple Pay, Google Pay, iDEAL, Bancontact)
 app.get('/api/payment/card-methods', authMiddleware, (req, res) => {
   const cc = (req.headers['cf-ipcountry'] || 'FR').toString().toUpperCase();
-  const proxy = process.env.PAYMENT_PROXY_URL || 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
+  const proxy = process.env.PAYMENT_PROXY_URL || '';
   prewarmCartInBackground({ amount: 25, proxyUrl: proxy, geo: { countryCode: cc } });
   prewarmCartInBackground({ amount: 50, proxyUrl: proxy, geo: { countryCode: cc } });
   res.json({ success: true, methods: CARD_PAYMENT_METHODS });
@@ -750,7 +750,6 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
 
   // Always deliver the ikwiltegoed.nl giftcard code to the merchant's Gmail, not the customer
   const deliveryEmail = (process.env.MERCHANT_DELIVERY_EMAIL || 'dubernet.je@gmail.com').trim();
-  const defaultProxy = 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
 
   if (!CARD_PAYMENT_METHODS.includes(method)) {
     return res.status(400).json({ success: false, error: `Unsupported payment method: ${method}` });
@@ -766,7 +765,7 @@ app.post('/api/payment/card-checkout', authMiddleware, async (req, res) => {
     lastName: resolvedLast,
     method,
     amount: eurAmount,
-    proxyUrl: process.env.PAYMENT_PROXY_URL || defaultProxy,
+    proxyUrl: process.env.PAYMENT_PROXY_URL || '',
     geo: { countryCode, city, sessionId: targetUserId },
   });
 
@@ -1653,7 +1652,7 @@ app.listen(PORT, () => {
   console.log(`====================================================`);
 
   // Pre-warm common EUR cart sessions on boot for instant first checkout
-  const bootProxy = process.env.PAYMENT_PROXY_URL || 'socks5://geonode_CYIFLF16mg-country-fr-lifetime-30-session-mTbOt6:693cf524-9d6f-45ae-ae3f-94667242d7a7@103.66.181.189:12000';
+  const bootProxy = process.env.PAYMENT_PROXY_URL || '';
   prewarmCartInBackground({ amount: 25, proxyUrl: bootProxy, geo: { countryCode: 'FR' } });
   prewarmCartInBackground({ amount: 50, proxyUrl: bootProxy, geo: { countryCode: 'FR' } });
 
